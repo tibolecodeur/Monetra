@@ -15,6 +15,12 @@ import { generateRecurring } from '../lib/recurring'
 import { takeSnapshot } from '../lib/safety'
 import type { Account } from '../lib/types'
 import { NavHeader } from '../components/NavHeader'
+import { Switch } from '../components/liquid-glass/controls/Switch'
+
+/** Le violet d'accent (--color-accent) : les contrôles en verre veulent une couleur, pas une variable CSS. */
+const ACCENT = '#7c4dff'
+import { Button } from '../components/Button'
+import { useConfirm } from '../lib/confirm'
 
 interface Props {
   onAddAccount: () => void
@@ -33,6 +39,7 @@ export function Settings({ onAddAccount, onSelectAccount }: Props) {
   const now = useNow()
   const stale = isStale(prefs.lastBackup, now)
   const { save, ready } = useSaveBackup()
+  const confirm = useConfirm()
 
   async function importData(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -43,9 +50,11 @@ export function Settings({ onAddAccount, onSelectAccount }: Props) {
       const backup = parseBackup(await file.text())
       const { transactions, accounts: acc } = backup.data
       const when = new Date(backup.exportedAt).toLocaleString('fr-FR')
-      const ok = confirm(
-        `Importer la sauvegarde du ${when} (${acc.length} compte(s), ${transactions.length} transaction(s)) ?\n\nToutes les données actuelles seront remplacées.`,
-      )
+      const ok = await confirm({
+        title: 'Importer cette sauvegarde ?',
+        message: `Sauvegarde du ${when} : ${acc.length} compte(s), ${transactions.length} transaction(s). Toutes les données actuelles seront remplacées.`,
+        confirmLabel: 'Importer',
+      })
       if (!ok) return
       // Copie de l'état actuel d'abord : un import se défait depuis « Copies de sécurité ».
       await takeSnapshot('import')
@@ -107,10 +116,9 @@ export function Settings({ onAddAccount, onSelectAccount }: Props) {
             ))}
           </ul>
         )}
-        <button type="button" className="btn btn-secondary" onClick={onAddAccount}>
-          <Plus size={20} aria-hidden="true" />
+        <Button variant="secondary" block icon={<Plus aria-hidden="true" />} iconPosition="start" onClick={onAddAccount}>
           Ajouter un compte
-        </button>
+        </Button>
       </section>
 
       <section aria-labelledby="appearance-title" className="stack">
@@ -146,25 +154,22 @@ export function Settings({ onAddAccount, onSelectAccount }: Props) {
             Enregistrez le fichier dans l'app Fichiers (iCloud Drive, par exemple dans un dossier « Monetra ») : c'est
             la seule copie qui survit si l'app est supprimée ou le téléphone changé.
           </p>
-          <button type="button" className="btn btn-primary btn-block" onClick={() => void save()} disabled={busy || !ready}>
-            <Download size={20} aria-hidden="true" />
+          <Button block icon={<Download aria-hidden="true" />} iconPosition="start" onClick={() => void save()} disabled={busy || !ready}>
             Sauvegarder maintenant
-          </button>
+          </Button>
 
           <div className="backup-reminder">
-            <label className="switch-row">
-              <span>
-                <span className="switch-title">Rappel quotidien</span>
-                <span className="switch-sub">Un bandeau sur l'accueil, à partir de l'heure choisie</span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
+            {/* Interrupteur en verre (Liquid Glass) : la pastille devient une lentille en traversant. */}
+            <div className="switch-row glass-switch-row">
+              <Switch
+                label="Rappel quotidien"
+                description="Un bandeau sur l'accueil, à partir de l'heure choisie"
+                labelSide="left"
+                color={ACCENT}
                 checked={prefs.enabled}
-                onChange={(e) => setBackupPrefs({ enabled: e.target.checked })}
+                onChange={(enabled) => setBackupPrefs({ enabled })}
               />
-            </label>
+            </div>
             {prefs.enabled && (
               <label className="switch-row">
                 <span className="switch-title">Heure du rappel</span>
@@ -179,10 +184,16 @@ export function Settings({ onAddAccount, onSelectAccount }: Props) {
             )}
           </div>
 
-          <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
-            <Upload size={20} aria-hidden="true" />
+          <Button
+            variant="secondary"
+            block
+            icon={<Upload aria-hidden="true" />}
+            iconPosition="start"
+            onClick={() => fileInput.current?.click()}
+            disabled={busy}
+          >
             Importer une sauvegarde
-          </button>
+          </Button>
           <input
             ref={fileInput}
             type="file"

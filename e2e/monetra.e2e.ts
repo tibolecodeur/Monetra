@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { center, DEMO, openWithDemo, settle, skipSplash, touchDrag, translateX, translateY } from './helpers.ts'
+import { center, confirmDialog, DEMO, openWithDemo, settle, skipSplash, touchDrag, translateX, translateY } from './helpers.ts'
+
+/** La pile de toasts : leur texte est aussi annoncé, hors de la pile, aux lecteurs d'écran. */
+const toasts = (page: Page) => page.getByRole('region', { name: 'Notifications' })
 
 const heroValue = async (page: Page) => Number(await page.locator('.hero-value').getAttribute('data-value'))
 // Intl insère des espaces insécables (fines) : on les normalise pour comparer.
@@ -23,7 +26,7 @@ test.describe('Monetra en émulation iPhone', () => {
     await page.getByRole('button', { name: 'Ajouter', exact: true }).tap()
 
     await expect(page.getByTestId('sheet')).toHaveCount(0)
-    await expect(page.getByText(/Dépense de 12,90\s€ ajoutée/)).toBeVisible()
+    await expect(toasts(page).getByText(/Dépense de 12,90\s€ ajoutée/)).toBeVisible()
     await expect.poll(() => heroValue(page)).toBe(469.62)
     // Le chiffre glisse en spring vers sa nouvelle valeur, puis s'y pose.
     await expect.poll(() => heroText(page)).toBe('469,62 €')
@@ -76,7 +79,7 @@ test.describe('Monetra en émulation iPhone', () => {
     // Glissement rapide vers la gauche : suppression, sans dialogue de confirmation.
     await touchDrag(page, { x: box.x + box.width - 40, y }, { x: box.x + 60, y }, { duration: 120, steps: 8 })
     await expect(page.locator('.swipe-content', { hasText: 'Kebab' })).toHaveCount(0)
-    await expect(page.getByText('Transaction supprimée')).toBeVisible()
+    await expect(toasts(page).getByText('Transaction supprimée')).toBeVisible()
 
     // Annuler depuis le toast restaure la ligne.
     await page.getByRole('button', { name: 'Annuler' }).tap()
@@ -92,7 +95,7 @@ test.describe('Monetra en émulation iPhone', () => {
     const ry = rbox.y + rbox.height / 2
     await touchDrag(page, { x: rbox.x + rbox.width - 40, y: ry }, { x: rbox.x + 60, y: ry }, { duration: 120, steps: 8 })
     await expect(page.locator('.swipe-content', { hasText: 'Forfait mobile' })).toHaveCount(0)
-    await expect(page.getByText('« Forfait mobile » supprimé')).toBeVisible()
+    await expect(toasts(page).getByText('« Forfait mobile » supprimé')).toBeVisible()
     await page.getByRole('button', { name: 'Annuler' }).tap()
     await expect(page.locator('.swipe-content', { hasText: 'Forfait mobile' })).toBeVisible()
   })
@@ -135,6 +138,7 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(page.getByTestId('sheet')).toHaveCount(0)
 
     await page.getByTestId('import-input').setInputFiles(firstPath)
+    await confirmDialog(page, 'Importer')
     await expect(page.getByText('Sauvegarde importée.')).toBeVisible()
     const [second] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sauvegarder maintenant' }).tap()])
     const b = JSON.parse(await readFile(await second.path(), 'utf8'))
@@ -167,8 +171,8 @@ test.describe('Monetra en émulation iPhone', () => {
     expect(discs.length).toBeGreaterThan(1)
     for (const [i, a] of discs.entries())
       for (const b of discs.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r - 1)
-    // Aucun fond WebGL : l'app n'a plus de canvas.
-    await expect(page.locator('canvas')).toHaveCount(0)
+    // Aucun fond WebGL : les seuls canvas sont ceux du verre (Liquid Glass), masqués aux lecteurs d'écran.
+    await expect(page.locator('canvas:not([aria-hidden="true"])')).toHaveCount(0)
   })
 
   test('barre d\'onglets : capsule flottante fixe en bas, toujours entière, sans rien masquer', async ({ page }) => {
@@ -247,8 +251,8 @@ test.describe('Monetra en émulation iPhone', () => {
       })
       .toBe(true)
 
-    // Le curseur du segmented glisse sous l'option choisie.
-    const thumb = page.locator('.segment-thumb')
+    // Le curseur du segmented (GlassTabs : lentille de verre) se pose sous l'option choisie.
+    const thumb = page.locator('[data-glass-highlight]')
     const option = page.getByRole('radio', { name: 'Revenus' })
     await option.tap()
     await expect(option).toHaveAttribute('aria-checked', 'true')
@@ -311,15 +315,15 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
     await expect(page.getByRole('button', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page')
 
-    // Le toast se balaie vers le bas pour le fermer.
+    // Le toast (en haut de l'écran) se balaie vers le haut pour le fermer.
     await page.getByRole('button', { name: 'Ajouter une transaction' }).tap()
     await page.getByLabel('Montant', { exact: true }).fill('5')
     await page.getByRole('radio', { name: 'Divers' }).tap()
     await page.getByRole('button', { name: 'Ajouter', exact: true }).tap()
-    const toast = page.locator('.toast')
+    const toast = page.locator('[data-slot="toast"]')
     await expect(toast).toBeVisible()
-    const t = await center(page, '.toast')
-    await touchDrag(page, t, { x: t.x, y: t.y + 90 }, { duration: 120, steps: 8 })
+    const t = await center(page, '[data-slot="toast"]')
+    await touchDrag(page, t, { x: t.x, y: t.y - 90 }, { duration: 120, steps: 8 })
     await expect(toast).toHaveCount(0)
   })
 
@@ -427,7 +431,8 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(page.getByText('Opération test')).toBeVisible()
     await page.getByRole('button', { name: 'Réglages' }).tap()
     await copies.getByRole('button', { name: 'Restaurer' }).tap()
-    await expect(page.getByText('Copie restaurée')).toBeVisible()
+    await confirmDialog(page, 'Restaurer')
+    await expect(toasts(page).getByText('Copie restaurée')).toBeVisible()
     await page.getByRole('button', { name: 'Opérations' }).tap()
     await expect(page.getByText('Opération test')).toHaveCount(0)
 
@@ -435,6 +440,7 @@ test.describe('Monetra en émulation iPhone', () => {
     await page.getByRole('button', { name: 'Réglages' }).tap()
     await expect(copies).toContainText('Avant une restauration')
     await page.getByTestId('import-input').setInputFiles(DEMO)
+    await confirmDialog(page, 'Importer')
     await expect(page.getByText('Sauvegarde importée.')).toBeVisible()
     await expect(copies).toContainText('Avant un import')
     await expect(copies.locator('li')).toHaveCount(3)

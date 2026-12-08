@@ -49,8 +49,9 @@ export function setTheme(theme: Theme) {
 function applyTheme(theme: Theme) {
   const applied: Applied = theme === 'auto' ? (systemLight() ? 'light' : 'dark') : theme
   const root = document.documentElement
-  if (applied === 'light') root.dataset.theme = 'light'
-  else delete root.dataset.theme
+  // Toujours posé, « dark » compris : les composants Liquid Glass lisent data-theme (ou la classe dark).
+  root.dataset.theme = applied
+  root.classList.toggle('dark', applied === 'dark')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[applied])
 }
 

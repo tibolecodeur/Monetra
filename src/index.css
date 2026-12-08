@@ -203,81 +203,85 @@
 
 /* Base */
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* En couche « base » : sous les utilitaires Tailwind des composants Liquid Glass (voir tailwind.css),
+   sinon « font: inherit » et cie, non rangés, l'emporteraient sur leurs classes. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html,
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: var(--color-bg);
-}
+  html,
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-bg);
+  }
 
-body {
-  overscroll-behavior: none;
-}
+  body {
+    overscroll-behavior: none;
+  }
 
-body.no-scroll {
-  overflow: hidden;
-}
+  body.no-scroll {
+    overflow: hidden;
+  }
 
-button,
-input,
-select {
-  font: inherit;
-  color: inherit;
-}
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
 
-button,
-select,
-[role='radio'],
-a {
-  cursor: pointer;
-  touch-action: manipulation;
-}
+  button,
+  select,
+  [role='radio'],
+  a {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
 
-button,
-[role='radio'] {
-  user-select: none;
-  -webkit-touch-callout: none;
-}
+  button,
+  [role='radio'] {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
 
-h1,
-h2,
-h3,
-p,
-dl,
-dd,
-fieldset {
-  margin: 0;
-}
+  h1,
+  h2,
+  h3,
+  p,
+  dl,
+  dd,
+  fieldset {
+    margin: 0;
+  }
 
-fieldset {
-  border: 0;
-  padding: 0;
-  min-width: 0;
-}
+  fieldset {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
 
-::placeholder {
-  color: var(--color-text-tertiary);
-  opacity: 1;
-}
+  ::placeholder {
+    color: var(--color-text-tertiary);
+    opacity: 1;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent-text);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 2px;
+  }
 
-[tabindex='-1']:focus {
-  outline: none;
+  [tabindex='-1']:focus {
+    outline: none;
+  }
 }
 
 .sr-only {
@@ -1134,6 +1138,26 @@ ul.card-flush {
   min-height: 56px;
   padding: 8px 14px;
   cursor: pointer;
+}
+
+/* Interrupteur Liquid Glass dans une rangée : libellé à gauche, interrupteur au bord droit,
+   libellés aux tailles de l'app. */
+.glass-switch-row > div {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.glass-switch-row label > span:first-child {
+  font-size: var(--fs-17);
+  letter-spacing: var(--ls-17);
+  font-weight: 400;
+  color: var(--color-text);
+}
+
+.glass-switch-row label > span + span {
+  font-size: var(--fs-13);
+  letter-spacing: var(--ls-13);
+  color: var(--color-text-secondary);
 }
 
 .switch-row + .switch-row {
@@ -2299,6 +2323,16 @@ button.row:active,
   color: var(--color-text-secondary);
 }
 
+/* Libellé d'un GlassSelect (Liquid Glass) : le même que celui des autres champs. */
+.glass-field > :first-child {
+  padding: 0 var(--space-xs);
+  font-size: var(--fs-13);
+  letter-spacing: var(--ls-13);
+  line-height: var(--lh-13);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
 .fieldset .field-label {
   margin-bottom: var(--space-sm);
 }
@@ -2319,8 +2353,8 @@ button.row:active,
   flex: none;
 }
 
-.field input,
-.field select {
+.field > input,
+.field > select {
   width: 100%;
   min-height: 50px;
   padding: 12px 16px;
@@ -2334,14 +2368,14 @@ button.row:active,
     box-shadow 200ms ease;
 }
 
-.field input:focus,
-.field select:focus {
+.field > input:focus,
+.field > select:focus {
   outline: none;
   border-color: var(--color-accent-text);
   box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
-.field input[aria-invalid='true'] {
+.field > input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
 

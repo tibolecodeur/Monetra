@@ -6,9 +6,11 @@ import '@fontsource/instrument-serif/400.css'
 import App from './App.tsx'
 import { ContextMenuProvider } from './components/ContextMenu'
 import { ToastProvider } from './components/Toast'
+import './tailwind.css'
 import './index.css'
 import { watchSystemTheme } from './lib/prefs'
 import { requestPersistence } from './lib/safety'
+import { ConfirmProvider } from './components/Confirm'
 
 // iOS n'applique :active au toucher que si un écouteur touchstart existe : tout le retour
 // au toucher de l'app est en CSS (:active), sans JavaScript.
@@ -22,9 +24,11 @@ createRoot(document.getElementById('root')!).render(
     {/* « user » : les animations de transformation sont coupées si le système demande moins de mouvement. */}
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <ContextMenuProvider>
-          <App />
-        </ContextMenuProvider>
+        <ConfirmProvider>
+          <ContextMenuProvider>
+            <App />
+          </ContextMenuProvider>
+        </ConfirmProvider>
       </ToastProvider>
     </MotionConfig>
   </StrictMode>,

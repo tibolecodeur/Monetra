@@ -4,6 +4,10 @@ import { amountToInput, parseAmount } from '../lib/format'
 import { deleteAccount, saveAccount } from '../lib/mutations'
 import { useToast } from '../lib/toast'
 import type { Account, AccountType } from '../lib/types'
+import { Button } from './Button'
+import { useConfirm } from '../lib/confirm'
+import { GlassSelect } from './liquid-glass/glass-select'
+import { GlassInput } from './liquid-glass/glass-input'
 
 interface Props {
   account?: Account
@@ -14,6 +18,7 @@ type Errors = Partial<Record<'nom' | 'solde' | 'form', string>>
 
 export function AccountForm({ account, onDone }: Props) {
   const toast = useToast()
+  const confirm = useConfirm()
   const ids = { nom: useId(), solde: useId() }
   const [nom, setNom] = useState(account?.nom ?? '')
   const [type, setType] = useState<AccountType>(account?.type ?? 'courant')
@@ -40,7 +45,8 @@ export function AccountForm({ account, onDone }: Props) {
   }
 
   async function remove() {
-    if (!account || !confirm(`Supprimer le compte « ${account.nom} » ?`)) return
+    if (!account) return
+    if (!(await confirm({ title: `Supprimer le compte « ${account.nom} » ?`, confirmLabel: 'Supprimer', destructive: true }))) return
     const result = await deleteAccount(account.id)
     if (!result.ok) return setErrors({ form: `${result.reason} Supprimez-les ou rattachez-les à un autre compte d'abord.` })
     toast({ message: 'Compte supprimé' })
@@ -51,10 +57,10 @@ export function AccountForm({ account, onDone }: Props) {
     <form className="form" onSubmit={submit} noValidate>
       <label className="field">
         <span className="field-label">Nom</span>
-        <input
+        <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer"
           id={ids.nom}
           value={nom}
-          onChange={(e) => setNom(e.target.value)}
+          onValueChange={(v) => setNom(v)}
           placeholder="Ex. Compte courant"
           autoFocus={!account}
           aria-invalid={Boolean(errors.nom)}
@@ -66,27 +72,24 @@ export function AccountForm({ account, onDone }: Props) {
           </span>
         )}
       </label>
-      <label className="field">
-        <span className="field-label">Type</span>
-        <select value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-          {ACCOUNT_TYPES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <GlassSelect
+        label="Type"
+        className="glass-field w-full"
+        value={type}
+        onValueChange={(v) => v && setType(v as AccountType)}
+        options={ACCOUNT_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+      />
       <label className="field">
         <span className="field-label">Banque (optionnel)</span>
-        <input value={banque} onChange={(e) => setBanque(e.target.value)} autoComplete="organization" />
+        <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer" value={banque} onValueChange={(v) => setBanque(v)} autoComplete="organization" />
       </label>
       <label className="field">
         <span className="field-label">Solde actuel (€)</span>
-        <input
+        <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer"
           id={ids.solde}
           inputMode="decimal"
           value={solde}
-          onChange={(e) => setSolde(e.target.value)}
+          onValueChange={(v) => setSolde(v)}
           placeholder="0,00"
           aria-invalid={Boolean(errors.solde)}
           aria-describedby={`${ids.solde}-hint${errors.solde ? ` ${ids.solde}-error` : ''}`}
@@ -107,13 +110,13 @@ export function AccountForm({ account, onDone }: Props) {
       )}
       <div className="form-actions">
         {account && (
-          <button type="button" className="btn btn-danger" onClick={remove} disabled={saving}>
+          <Button variant="danger" onClick={remove} disabled={saving}>
             Supprimer
-          </button>
+          </Button>
         )}
-        <button type="submit" className="btn btn-primary grow" disabled={saving}>
+        <Button type="submit" className="grow" disabled={saving}>
           {account ? 'Enregistrer' : 'Créer le compte'}
-        </button>
+        </Button>
       </div>
     </form>
   )

@@ -1,6 +1,4 @@
-import { motion } from 'motion/react'
-import { useId } from 'react'
-import { SPRINGS } from '../lib/motion'
+import { GlassTabs } from './liquid-glass'
 
 interface Props<T extends string> {
   value: T
@@ -10,38 +8,20 @@ interface Props<T extends string> {
 }
 
 /**
- * Contrôle segmenté : le curseur est rendu dans l'option choisie et partage un `layoutId`,
- * Motion l'anime d'une option à l'autre (spring critique, interruptible). Aucun calcul de largeur
- * ni de position : le curseur prend toujours la boîte exacte de l'option.
+ * Contrôle segmenté en verre (GlassTabs de Liquid Glass) : la sélection voyage d'une option à
+ * l'autre comme une lentille qui courbe les libellés qu'elle traverse. Clavier (flèches, un seul
+ * arrêt de tabulation) et ARIA viennent d'UI SDK. Toute la largeur, options de même largeur.
  */
 export function Segmented<T extends string>({ value, options, onChange, label }: Props<T>) {
-  // Unique par instance : deux segmented à l'écran ne se partagent pas le curseur.
-  const thumbId = useId()
   return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => {
-        const active = value === o.value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            className={active ? 'active' : undefined}
-            onClick={() => onChange(o.value)}
-          >
-            {active && (
-              <motion.span
-                className="segment-thumb"
-                layoutId={thumbId}
-                transition={SPRINGS.segment()}
-                aria-hidden="true"
-              />
-            )}
-            <span className="segment-label">{o.label}</span>
-          </button>
-        )
-      })}
-    </div>
+    <GlassTabs<T>
+      aria-label={label}
+      size="lg"
+      value={value}
+      onValueChange={onChange}
+      options={options}
+      highlightClassName="bg-white dark:bg-(--color-segment)"
+      className="grid! w-full auto-cols-fr grid-flow-col"
+    />
   )
 }

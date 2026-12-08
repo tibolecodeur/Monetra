@@ -15,12 +15,18 @@ export async function skipSplash(page: Page) {
 export async function openWithDemo(page: Page) {
   await skipSplash(page)
   await page.clock.setFixedTime(TODAY)
-  page.on('dialog', (d) => d.accept())
   await page.goto('/#/reglages')
   await page.getByTestId('import-input').setInputFiles(DEMO)
+  await confirmDialog(page, 'Importer')
   await expect(page.getByText('Sauvegarde importée.')).toBeVisible()
   await page.getByRole('button', { name: 'Accueil' }).click()
   await expect(page.getByText('Le mois en détail')).toBeVisible()
+}
+
+/** Répond à une confirmation de l'app (GlassDialog « alert ») par son bouton d'action. */
+export async function confirmDialog(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
 }
 
 type Point = { x: number; y: number }
