@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { Button } from './Button'
 
 interface Props {
   icon: LucideIcon
@@ -17,9 +18,9 @@ export function EmptyState({ icon: Icon, title, text, action }: Props) {
       <p className="empty-title">{title}</p>
       <p className="empty-text-body">{text}</p>
       {action && (
-        <button type="button" className="btn btn-primary empty-action" onClick={action.onClick}>
+        <Button className="empty-action" onClick={action.onClick}>
           {action.label}
-        </button>
+        </Button>
       )}
     </div>
   )

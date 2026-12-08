@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -17,10 +17,10 @@
       try {
         var theme = localStorage.getItem('monetra:theme')
         var light = theme === 'light' || (theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)
-        if (light) {
-          document.documentElement.dataset.theme = 'light'
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f2f8')
-        }
+        // data-theme est toujours posé (« dark » ou « light ») : les composants Liquid Glass le lisent.
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+        document.documentElement.classList.toggle('dark', !light)
+        if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f2f8')
         // Mode discret : les montants arrivent déjà floutés, jamais en clair au lancement.
         if (localStorage.getItem('monetra:private') === '1') document.documentElement.setAttribute('data-private', '')
       } catch (e) {}

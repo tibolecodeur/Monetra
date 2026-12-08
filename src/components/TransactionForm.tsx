@@ -11,6 +11,8 @@ import { useToast } from '../lib/toast'
 import type { CategoryId, Transaction, TransactionType } from '../lib/types'
 import { AccountIcon, CategoryIcon } from './CategoryIcon'
 import { Segmented } from './Segmented'
+import { Button } from './Button'
+import { GlassInput } from './liquid-glass/glass-input'
 
 interface Props {
   transaction?: Transaction
@@ -49,9 +51,9 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
     return (
       <div className="empty-state">
         <p>Créez d'abord un compte pour pouvoir saisir des transactions.</p>
-        <button type="button" className="btn btn-primary btn-block" onClick={onNeedAccount}>
+        <Button block onClick={onNeedAccount}>
           Créer un compte
-        </button>
+        </Button>
       </div>
     )
   }
@@ -212,7 +214,7 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
 
       <label className="field">
         <span className="field-label">Libellé</span>
-        <input value={note} placeholder="Facultatif, ex. Boulangerie" onChange={(e) => setNote(e.target.value)} />
+        <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer" value={note} placeholder="Facultatif, ex. Boulangerie" onValueChange={(v) => setNote(v)} />
       </label>
 
       {/* Date : les deux cas fréquents en un toucher, le reste dans le sélecteur du système. */}
@@ -266,13 +268,13 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
 
       <div className="form-actions">
         {transaction && (
-          <button type="button" className="btn btn-danger" onClick={remove} disabled={saving}>
+          <Button variant="danger" onClick={remove} disabled={saving}>
             Supprimer
-          </button>
+          </Button>
         )}
-        <button type="submit" className="btn btn-primary grow" disabled={saving}>
+        <Button type="submit" className="grow" disabled={saving}>
           {transaction ? 'Enregistrer' : 'Ajouter'}
-        </button>
+        </Button>
       </div>
     </form>
   )

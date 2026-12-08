@@ -6,6 +6,7 @@ import { generateRecurring } from '../lib/recurring'
 import { restoreSnapshot } from '../lib/safety'
 import { useToast } from '../lib/toast'
 import type { Snapshot } from '../lib/types'
+import { useConfirm } from '../lib/confirm'
 
 const REASONS: Record<Snapshot['reason'], string> = {
   auto: 'Copie du jour',
@@ -30,12 +31,15 @@ const when = (iso: string) => {
 export function SafetyCopies() {
   const snapshots = useLiveQuery(() => db.snapshots.orderBy('createdAt').reverse().toArray())
   const toast = useToast()
+  const confirm = useConfirm()
   if (!snapshots) return null
 
   const restore = async (s: Snapshot) => {
-    const ok = confirm(
-      `Revenir à la copie « ${REASONS[s.reason]} » du ${when(s.createdAt)} (${s.data.transactions.length} opération(s)) ?\n\nL'état actuel est d'abord copié : vous pourrez y revenir.`,
-    )
+    const ok = await confirm({
+      title: `Revenir à la copie « ${REASONS[s.reason]} » ?`,
+      message: `Copie du ${when(s.createdAt)}, ${s.data.transactions.length} opération(s). L'état actuel est d'abord copié : vous pourrez y revenir.`,
+      confirmLabel: 'Restaurer',
+    })
     if (!ok) return
     await restoreSnapshot(s.id)
     await generateRecurring()

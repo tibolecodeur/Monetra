@@ -13,6 +13,7 @@ import { deleteRecurring, restoreRecurring } from '../lib/mutations'
 import { useToast } from '../lib/toast'
 import type { Recurring } from '../lib/types'
 import { NavHeader } from '../components/NavHeader'
+import { Button } from '../components/Button'
 
 interface Props {
   onAdd: () => void
@@ -110,10 +111,11 @@ export function RecurringScreen({ onAdd, onSelect }: Props) {
       </div>
 
       {/* Reste visible juste au-dessus de la barre d'onglets pendant le défilement. */}
-      <button type="button" className="btn btn-primary sticky-action" onClick={onAdd}>
-        <Plus size={20} aria-hidden="true" />
-        Nouveau récurrent
-      </button>
+      <div className="sticky-action">
+        <Button icon={<Plus aria-hidden="true" />} iconPosition="start" onClick={onAdd}>
+          Nouveau récurrent
+        </Button>
+      </div>
     </div>
   )
 }

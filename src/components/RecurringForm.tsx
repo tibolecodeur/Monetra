@@ -8,6 +8,10 @@ import { deleteRecurring, saveRecurring } from '../lib/mutations'
 import { generateRecurring } from '../lib/recurring'
 import type { CategoryId, Recurring, TransactionType } from '../lib/types'
 import { Segmented } from './Segmented'
+import { Button } from './Button'
+import { useConfirm } from '../lib/confirm'
+import { GlassSelect } from './liquid-glass/glass-select'
+import { GlassInput } from './liquid-glass/glass-input'
 
 interface Props {
   recurring?: Recurring
@@ -18,6 +22,7 @@ interface Props {
 export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
   const accounts = useAccounts()
   const toast = useToast()
+  const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
   const [type, setType] = useState<TransactionType>(recurring?.type ?? 'depense')
   const [libelle, setLibelle] = useState(recurring?.libelle ?? '')
@@ -36,9 +41,9 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
     return (
       <div className="empty-state">
         <p>Créez d'abord un compte pour y rattacher vos récurrents.</p>
-        <button type="button" className="btn btn-primary btn-block" onClick={onNeedAccount}>
+        <Button block onClick={onNeedAccount}>
           Créer un compte
-        </button>
+        </Button>
       </div>
     )
   }
@@ -75,7 +80,13 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
 
   async function remove() {
     if (!recurring) return
-    if (!confirm(`Supprimer « ${recurring.libelle} » ? Les transactions déjà générées sont conservées.`)) return
+    const ok = await confirm({
+      title: `Supprimer « ${recurring.libelle} » ?`,
+      message: 'Les transactions déjà générées sont conservées.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    })
+    if (!ok) return
     await deleteRecurring(recurring.id)
     toast({ message: 'Récurrent supprimé' })
     onDone()
@@ -94,9 +105,9 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
       />
       <label className="field">
         <span className="field-label">Libellé</span>
-        <input
+        <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer"
           value={libelle}
-          onChange={(e) => setLibelle(e.target.value)}
+          onValueChange={(v) => setLibelle(v)}
           placeholder={type === 'revenu' ? 'Ex. Salaire' : 'Ex. Loyer'}
           autoFocus={!recurring}
         />
@@ -104,35 +115,29 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
       <div className="field-row">
         <label className="field grow">
           <span className="field-label">Montant (€)</span>
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+          <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer" inputMode="decimal" value={amount} onValueChange={(v) => setAmount(v)} placeholder="0,00" />
         </label>
         <label className="field narrow">
           <span className="field-label">Jour du mois</span>
-          <input type="number" inputMode="numeric" min={1} max={31} value={jour} onChange={(e) => setJour(e.target.value)} />
+          <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearable={false} type="number" inputMode="numeric" min={1} max={31} value={jour} onValueChange={(v) => setJour(v)} />
         </label>
       </div>
       {type === 'depense' && (
-        <label className="field">
-          <span className="field-label">Catégorie</span>
-          <select value={categorie} onChange={(e) => setCategorie(e.target.value as CategoryId)}>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GlassSelect
+          label="Catégorie"
+          className="glass-field w-full"
+          value={categorie}
+          onValueChange={(v) => v && setCategorie(v as CategoryId)}
+          options={EXPENSE_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+        />
       )}
-      <label className="field">
-        <span className="field-label">Compte</span>
-        <select value={account} onChange={(e) => setCompteId(e.target.value)}>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nom}
-            </option>
-          ))}
-        </select>
-      </label>
+      <GlassSelect
+        label="Compte"
+        className="glass-field w-full"
+        value={account}
+        onValueChange={(v) => v && setCompteId(v)}
+        options={accounts.map((a) => ({ value: a.id, label: a.nom }))}
+      />
       <div className="field-row">
         <label className="field grow">
           <span className="field-label">À partir de</span>
@@ -153,13 +158,13 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
       )}
       <div className="form-actions">
         {recurring && (
-          <button type="button" className="btn btn-danger" onClick={remove} disabled={saving}>
+          <Button variant="danger" onClick={remove} disabled={saving}>
             Supprimer
-          </button>
+          </Button>
         )}
-        <button type="submit" className="btn btn-primary grow" disabled={saving}>
+        <Button type="submit" className="grow" disabled={saving}>
           {recurring ? 'Enregistrer' : 'Ajouter'}
-        </button>
+        </Button>
       </div>
     </form>
   )

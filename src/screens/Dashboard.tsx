@@ -22,6 +22,7 @@ import { summarize } from '../lib/summary'
 import type { Transaction, TransactionType } from '../lib/types'
 import { computeTrajectory } from '../lib/trajectory'
 import { useMonthPager } from '../lib/useMonthPager'
+import { Button } from '../components/Button'
 
 interface Props {
   month: MonthKey
@@ -105,9 +106,9 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
             <p className="body-muted">
               Vos données restent sur cet appareil. Commencez par créer votre compte courant avec son solde actuel.
             </p>
-            <button type="button" className="btn btn-primary btn-block" onClick={onAddAccount}>
+            <Button block onClick={onAddAccount}>
               Créer mon premier compte
-            </button>
+            </Button>
           </section>
         )}
 
@@ -146,14 +147,13 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
             </div>
 
             <div className="hero-actions">
-              <button type="button" className="btn btn-light" onClick={() => onAdd('depense')}>
-                <Plus size={18} aria-hidden="true" />
+              <Button variant="light" icon={<Plus aria-hidden="true" />} iconPosition="start" onClick={() => onAdd('depense')}>
                 Dépense
-              </button>
-              <button type="button" className="btn btn-glass" onClick={() => onAdd('revenu')}>
-                <ArrowDownLeft size={18} aria-hidden="true" />
+              </Button>
+              {/* Verre clair : il courbe l'îlot violet derrière lui. */}
+              <Button variant="clear" icon={<ArrowDownLeft aria-hidden="true" />} iconPosition="start" onClick={() => onAdd('revenu')}>
                 Revenu
-              </button>
+              </Button>
             </div>
 
             <div className="hero-meter">

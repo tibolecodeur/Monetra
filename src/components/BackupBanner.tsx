@@ -2,6 +2,7 @@ import { HardDriveDownload, X } from 'lucide-react'
 import { daysSince, isBackupDue, isStale, localDay } from '../lib/backupSchedule'
 import { setBackupPrefs } from '../lib/prefs'
 import { useBackupPrefs, useNow, useSaveBackup } from '../lib/useBackup'
+import { Button } from './Button'
 
 /**
  * Sauvegarde du jour : à partir de l'heure choisie dans Réglages, un bandeau propose d'enregistrer
@@ -32,9 +33,9 @@ export function BackupBanner() {
         <h2 id="backup-banner-title">Sauvegarde du jour</h2>
         <p>{sub}</p>
       </div>
-      <button type="button" className="btn btn-light backup-banner-action" onClick={() => void save()} disabled={!ready}>
+      <Button variant="inverse" block className="backup-banner-action" onClick={() => void save()} disabled={!ready}>
         Sauvegarder
-      </button>
+      </Button>
       <button
         type="button"
         className="backup-banner-close"

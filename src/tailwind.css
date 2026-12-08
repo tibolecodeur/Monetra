@@ -1,0 +1,35 @@
+/*
+ * Tailwind v4, pour les composants Liquid Glass (src/components/liquid-glass).
+ * Sans preflight : le reste de l'app garde ses propres bases (index.css).
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Sombre : classe « dark » sur <html>, posée avec data-theme (index.html, lib/prefs.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+
+/*
+ * Le preflight de Tailwind, limité aux composants du kit : leurs boutons et champs natifs partent
+ * de zéro (sans fond, bordure ni marge du navigateur), comme le kit le suppose. Repérés par
+ * data-glass-host / data-glass-popup (le kit) et data-slot (UI SDK, qui porte leur comportement).
+ */
+@layer base {
+  :where([data-glass-host], [data-glass-popup], [data-slot]),
+  :where([data-glass-host], [data-glass-popup], [data-slot]) *,
+  :where([data-glass-host], [data-glass-popup], [data-slot]) ::before,
+  :where([data-glass-host], [data-glass-popup], [data-slot]) ::after {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  :where(button, input, select, textarea):where([data-glass-host], [data-slot]),
+  :where([data-glass-host], [data-glass-popup], [data-slot]) :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    appearance: none;
+  }
+}

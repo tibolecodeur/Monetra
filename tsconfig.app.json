@@ -19,7 +19,8 @@
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
+    /* Désactivé : glass-wave-renderer.ts (Liquid Glass, copié tel quel) utilise une propriété de paramètre. */
+    "erasableSyntaxOnly": false,
     "noFallthroughCasesInSwitch": true,
 
     /* Alias utilisé par les composants shadcn */
