@@ -25,6 +25,18 @@ const rec = (jourDuMois: number, montant: number, type: Recurring['type'] = 'dep
 })
 
 describe('computeTrajectory', () => {
+  it("compte une dépense datée d'un jour à venir à sa date, pas dans le rythme quotidien", () => {
+    const transactions = [
+      tx('2026-12-01', 2000, { type: 'revenu', categorie: 'revenu' }),
+      tx('2026-12-10', 210),
+      tx('2026-12-30', 300),
+    ]
+    const t = computeTrajectory('2026-12', transactions, [], '2026-12-21')
+    expect(t.dailyPace).toBe(10)
+    // 2000 − 210 − 300 − 10 jours × 10 €.
+    expect(t.projectedLeft).toBe(1390)
+  })
+
   it('projette le rythme des dépenses variables et les prélèvements prévus', () => {
     // 10 jours écoulés, 100 € de variables (10 €/jour), un loyer de 500 € déjà passé (récurrent).
     const transactions = [

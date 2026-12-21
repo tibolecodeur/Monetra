@@ -61,9 +61,16 @@ export async function deleteTransaction(id: string) {
   })
 }
 
-export async function saveAccount(account: Omit<Account, 'id'> & { id?: string }): Promise<string> {
-  const id = account.id ?? uid()
-  await db.accounts.put({ ...account, id, solde: round2(account.solde) })
+/**
+ * Crée ou modifie un compte. En modification, `solde` absent veut dire « inchangé » : la valeur de la base
+ * est gardée, car elle a pu évoluer (récurrent généré) pendant que la fiche était ouverte.
+ */
+export async function saveAccount(input: Omit<Account, 'id' | 'solde'> & { id?: string; solde?: number }): Promise<string> {
+  const id = input.id ?? uid()
+  await db.transaction('rw', db.accounts, async () => {
+    const solde = input.solde ?? (await db.accounts.get(id))?.solde ?? 0
+    await db.accounts.put({ ...input, id, solde: round2(solde) })
+  })
   return id
 }
 
@@ -81,12 +88,6 @@ export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: fa
   }
   await db.accounts.delete(id)
   return { ok: true }
-}
-
-export async function saveRecurring(rec: Omit<Recurring, 'id'> & { id?: string }): Promise<string> {
-  const id = rec.id ?? uid()
-  await db.recurring.put({ ...rec, id })
-  return id
 }
 
 /** Les transactions déjà générées sont conservées. */

@@ -55,8 +55,9 @@ export function computeTrajectory(
     const day = Number(t.date.slice(8))
     if (day >= 1 && day <= days) spentOn[day] += t.montant
     // Le rythme ne retient que la consommation : l'épargne est un choix ponctuel (virement vers un livret,
-    // versement d'assurance-vie), pas une dépense qui se répète chaque jour.
-    if (!t.recurringId && t.categorie !== 'epargne') variable += t.montant
+    // versement d'assurance-vie), pas une dépense qui se répète chaque jour. Une dépense datée d'un jour à venir
+    // compte déjà à sa date : elle ne dit rien du rythme constaté.
+    if (day <= lastActualDay && !t.recurringId && t.categorie !== 'epargne') variable += t.montant
   }
 
   const scheduledOn = new Array<number>(days + 1).fill(0)

@@ -1,17 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../lib/toast'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORY } from '../lib/categories'
-import { currentMonth } from '../lib/dates'
+import { currentMonth, isMonthKey } from '../lib/dates'
 import { amountToInput, parseAmount } from '../lib/format'
-import { useAccounts } from '../lib/hooks'
-import { deleteRecurring, saveRecurring } from '../lib/mutations'
-import { generateRecurring } from '../lib/recurring'
+import { useAccounts, useRecurring } from '../lib/hooks'
+import { deleteRecurring } from '../lib/mutations'
+import { dueOccurrences, saveRecurring } from '../lib/recurring'
 import type { CategoryId, Recurring, TransactionType } from '../lib/types'
 import { Segmented } from './Segmented'
 import { Button } from './Button'
 import { useConfirm } from '../lib/confirm'
 import { GlassSelect } from './liquid-glass/glass-select'
 import { GlassInput } from './liquid-glass/glass-input'
+import { Switch } from './liquid-glass/controls/Switch'
+
+/** Le violet d'accent (--color-accent) : l'interrupteur en verre veut une couleur, pas une variable CSS. */
+const ACCENT = '#7c4dff'
+/** Premier mois accepté : une année à moitié tapée (« 0202 ») créerait des siècles d'opérations. */
+const FIRST_MONTH = '2000-01'
 
 interface Props {
   recurring?: Recurring
@@ -21,6 +27,7 @@ interface Props {
 
 export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
   const accounts = useAccounts()
+  const allRecurring = useRecurring()
   const toast = useToast()
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
@@ -34,9 +41,11 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
   const [compteId, setCompteId] = useState(recurring?.compteId ?? '')
   const [debut, setDebut] = useState(recurring?.dateDebut.slice(0, 7) ?? currentMonth())
   const [dateFin, setDateFin] = useState(recurring?.dateFin ?? '')
+  // À la création, le solde saisi pour le compte est celui du jour : il compte déjà les échéances passées.
+  const [alreadyCounted, setAlreadyCounted] = useState(!recurring)
   const [error, setError] = useState<string | null>(null)
 
-  if (!accounts) return null
+  if (!accounts || !allRecurring) return null
   if (accounts.length === 0) {
     return (
       <div className="empty-state">
@@ -49,29 +58,50 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
   }
   const account = compteId || accounts[0].id
 
+  const jourDuMois = Number(jour)
+  const validDay = Number.isInteger(jourDuMois) && jourDuMois >= 1 && jourDuMois <= 31
+  const validStart = isMonthKey(debut) && debut >= FIRST_MONTH
+  // Opérations passées que l'enregistrement va créer : l'utilisateur dit si son solde en tient déjà compte.
+  const due =
+    validDay && validStart
+      ? dueOccurrences({
+          id: '',
+          libelle,
+          montant: 0,
+          type,
+          jourDuMois,
+          categorie,
+          compteId: account,
+          dateDebut: `${debut}-01`,
+          dateFin: dateFin || undefined,
+          derniereGeneration: allRecurring.find((r) => r.id === recurring?.id)?.derniereGeneration,
+        }).length
+      : 0
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const montant = parseAmount(amount)
-    const jourDuMois = Number(jour)
     if (!libelle.trim()) return setError('Donnez un libellé, par exemple « Loyer ».')
     if (!(montant > 0)) return setError('Saisissez un montant supérieur à 0, par exemple 9,99.')
-    if (!Number.isInteger(jourDuMois) || jourDuMois < 1 || jourDuMois > 31)
-      return setError('Le jour du mois doit être compris entre 1 et 31.')
+    if (!validDay) return setError('Le jour du mois doit être compris entre 1 et 31.')
+    if (!validStart) return setError('Choisissez le mois de départ (« À partir de »), à partir de 2000.')
     const dateDebut = `${debut}-01`
     if (dateFin && dateFin < dateDebut) return setError('La date de fin doit être après le mois de début.')
     setSaving(true)
-    await saveRecurring({
-      ...recurring,
-      libelle: libelle.trim(),
-      montant,
-      type,
-      jourDuMois,
-      categorie: type === 'revenu' ? INCOME_CATEGORY.id : categorie,
-      compteId: account,
-      dateDebut,
-      dateFin: dateFin || undefined,
-    })
-    const created = await generateRecurring()
+    const created = await saveRecurring(
+      {
+        id: recurring?.id,
+        libelle: libelle.trim(),
+        montant,
+        type,
+        jourDuMois,
+        categorie: type === 'revenu' ? INCOME_CATEGORY.id : categorie,
+        compteId: account,
+        dateDebut,
+        dateFin: dateFin || undefined,
+      },
+      { alreadyCounted: due > 0 && alreadyCounted },
+    )
     toast({
       message: created > 0 ? `Récurrent enregistré · ${created} transaction(s) créée(s)` : 'Récurrent enregistré',
     })
@@ -151,6 +181,22 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
       <p className="hint">
         La transaction est créée automatiquement chaque mois au jour indiqué (dernier jour du mois si besoin).
       </p>
+      {due > 0 && (
+        <div className="switch-row glass-switch-row">
+          <Switch
+            label="Déjà compté dans le solde"
+            description={
+              due === 1
+                ? 'Une échéance est déjà passée. Désactivez pour la répercuter sur le solde du compte.'
+                : `${due} échéances sont déjà passées. Désactivez pour les répercuter sur le solde du compte.`
+            }
+            labelSide="left"
+            color={ACCENT}
+            checked={alreadyCounted}
+            onChange={setAlreadyCounted}
+          />
+        </div>
+      )}
       {error && (
         <p className="field-error" role="alert">
           {error}

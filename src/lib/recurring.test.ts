@@ -14,6 +14,11 @@ const base: Recurring = {
 }
 
 describe('dueOccurrences', () => {
+  it('ne génère rien si le mois de début est illisible (champ vidé)', () => {
+    expect(dueOccurrences({ ...base, dateDebut: '-01' }, '2026-10-29')).toEqual([])
+    expect(dueOccurrences({ ...base, dateDebut: '' }, '2026-10-29')).toEqual([])
+  })
+
   it('génère chaque mois échu depuis le début', () => {
     expect(dueOccurrences(base, '2026-10-29').map((o) => o.date)).toEqual(['2026-08-05', '2026-09-05', '2026-10-05'])
   })

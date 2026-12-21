@@ -23,7 +23,8 @@ export function AccountForm({ account, onDone }: Props) {
   const [nom, setNom] = useState(account?.nom ?? '')
   const [type, setType] = useState<AccountType>(account?.type ?? 'courant')
   const [banque, setBanque] = useState(account?.banque ?? '')
-  const [solde, setSolde] = useState(account ? amountToInput(account.solde) : '')
+  const initialSolde = account ? amountToInput(account.solde) : ''
+  const [solde, setSolde] = useState(initialSolde)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
 
@@ -39,7 +40,14 @@ export function AccountForm({ account, onDone }: Props) {
     if (next.nom) return document.getElementById(ids.nom)?.focus()
     if (next.solde) return document.getElementById(ids.solde)?.focus()
     setSaving(true)
-    await saveAccount({ id: account?.id, nom: nom.trim(), type, banque: banque.trim(), solde: negative ? -value : value })
+    await saveAccount({
+      id: account?.id,
+      nom: nom.trim(),
+      type,
+      banque: banque.trim(),
+      // Solde non retouché : on laisse celui de la base, peut-être plus récent que la fiche.
+      solde: account && solde === initialSolde ? undefined : negative ? -value : value,
+    })
     toast({ message: account ? 'Compte modifié' : 'Compte créé' })
     onDone()
   }
