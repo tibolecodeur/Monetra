@@ -40,10 +40,12 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
   const transactions = useMonthTransactions(month)
   const recurring = useRecurring()
 
-  const upcoming = useMemo(() => upcomingOccurrences(recurring ?? [], month), [recurring, month])
+  // App redessine l'écran quand le jour change (useToday).
+  const day = today()
+  const upcoming = useMemo(() => upcomingOccurrences(recurring ?? [], month, day), [recurring, month, day])
   const trajectory = useMemo(
-    () => computeTrajectory(month, transactions ?? [], upcoming, today()),
-    [month, transactions, upcoming],
+    () => computeTrajectory(month, transactions ?? [], upcoming, day),
+    [month, transactions, upcoming, day],
   )
   const summary = useMemo(() => summarize(transactions ?? [], upcoming), [transactions, upcoming])
   const accountNames = useMemo(() => accountLabels(accounts, transactions), [accounts, transactions])
@@ -57,7 +59,7 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
   if (!accounts || !transactions || !recurring) return <div className="screen" aria-busy="true" />
 
   const isCurrent = month === currentMonth()
-  const daysLeft = daysInMonth(month) - Number(today().slice(8)) + 1
+  const daysLeft = daysInMonth(month) - Number(day.slice(8)) + 1
   const negative = summary.resteAVivre < 0
   const perDay = !negative && isCurrent && summary.resteAVivre > 0 ? summary.resteAVivre / daysLeft : null
   const spent = summary.chargesFixes + summary.depensesVariables

@@ -19,6 +19,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
+import { COHESION } from './liquid-glass/engine'
 import { GESTURE_SLOP, project, REDUCED_FADE, rubberband, SPRINGS, VelocityTracker } from '../lib/motion'
 
 interface Props {
@@ -95,6 +96,16 @@ export function Sheet({ title, onClose, children }: Props) {
       animation.current?.stop()
     }
   }, [reduced, run, y, fade, height])
+
+  // Le verre fait fondre deux boutons proches à l'écran, sans savoir que l'un est derrière la feuille :
+  // le bouton de la page viendrait entamer celui du formulaire. Coupé tant que la feuille est ouverte.
+  useEffect(() => {
+    const before = COHESION.on
+    COHESION.on = false
+    return () => {
+      COHESION.on = before
+    }
+  }, [])
 
   // Échap, focus piégé, défilement de la page bloqué.
   useEffect(() => {
