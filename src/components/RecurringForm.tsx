@@ -6,7 +6,7 @@ import { amountToInput, parseAmount } from '../lib/format'
 import { useAccounts, useRecurring } from '../lib/hooks'
 import { deleteRecurring } from '../lib/mutations'
 import { dueOccurrences, saveRecurring } from '../lib/recurring'
-import type { CategoryId, Recurring, TransactionType } from '../lib/types'
+import type { CategoryId, FlowType, Recurring } from '../lib/types'
 import { Segmented } from './Segmented'
 import { Button } from './Button'
 import { useConfirm } from '../lib/confirm'
@@ -31,7 +31,7 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
   const toast = useToast()
   const confirm = useConfirm()
   const [saving, setSaving] = useState(false)
-  const [type, setType] = useState<TransactionType>(recurring?.type ?? 'depense')
+  const [type, setType] = useState<FlowType>(recurring?.type ?? 'depense')
   const [libelle, setLibelle] = useState(recurring?.libelle ?? '')
   const [amount, setAmount] = useState(recurring ? amountToInput(recurring.montant) : '')
   const [jour, setJour] = useState(String(recurring?.jourDuMois ?? 1))

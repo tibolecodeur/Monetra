@@ -1410,6 +1410,7 @@ ul.card-flush {
 .tint-abonnements { --tint: var(--cat-abonnements); }
 .tint-loisirs { --tint: var(--cat-loisirs); }
 .tint-epargne { --tint: var(--cat-epargne); }
+.tint-virement { --tint: var(--cat-compte); }
 .tint-divers { --tint: var(--cat-divers); }
 .tint-revenu { --tint: var(--cat-revenu); }
 .tint-compte { --tint: var(--cat-compte); }

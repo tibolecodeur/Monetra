@@ -559,6 +559,38 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(negative).toBeChecked()
   })
 
+  test('virement : crédite l’autre compte sans changer le total', async ({ page }) => {
+    await openWithDemo(page)
+    const sheet = page.getByTestId('sheet')
+    const row = (nom: string) => page.locator('.row', { hasText: nom }).locator('.amount')
+    await page.getByRole('button', { name: 'Réglages' }).tap()
+    const total = page.locator('.summary-value .sr-only')
+    const before = await total.textContent()
+    await expect(row('Livret A')).toHaveText(/2\s350,00/)
+
+    await page.getByRole('button', { name: 'Ajouter une transaction' }).tap()
+    await sheet.getByRole('radio', { name: 'Virement' }).tap()
+    await sheet.getByLabel('Montant', { exact: true }).fill('100')
+    await sheet.getByRole('radiogroup', { name: 'Depuis' }).getByRole('radio', { name: 'Compte courant' }).tap()
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(sheet.getByRole('alert')).toContainText("compte d'arrivée")
+    const to = sheet.getByRole('radiogroup', { name: 'Vers' })
+    await expect(to.getByRole('radio', { name: 'Compte courant' })).toHaveCount(0)
+    await to.getByRole('radio', { name: 'Livret A' }).tap()
+    await expect(sheet.getByText('Compté comme épargne')).toBeVisible()
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: 'test-results/virement-form.png' })
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(sheet).toHaveCount(0)
+    await expect(row('Livret A')).toHaveText(/2\s450,00/)
+    await expect(total).toHaveText(before!)
+
+    await page.getByRole('button', { name: 'Opérations' }).tap()
+    await expect(page.getByText('Compte courant → Livret A')).toBeVisible()
+    await page.waitForTimeout(3500)
+    await page.screenshot({ path: 'test-results/virement-liste.png' })
+  })
+
   test.describe('écran d’ouverture', () => {
     // Densité ×1 : allège le rendu logiciel des tests pour le chronométrage ; ce qu'on vérifie n'en dépend pas.
     test.use({ deviceScaleFactor: 1 })

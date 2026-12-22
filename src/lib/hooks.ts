@@ -25,9 +25,16 @@ export function useMonthTransactions(month: MonthKey): Transaction[] | undefined
 }
 
 /** Noms des comptes, uniquement si plusieurs comptes apparaissent dans `items`. */
-export function accountLabels(accounts: Account[] | undefined, items: { compteId: string }[] | undefined) {
-  const used = new Set(items?.map((i) => i.compteId))
+export function accountLabels(accounts: Account[] | undefined, items: { compteId: string; versCompteId?: string }[] | undefined) {
+  const used = new Set(items?.flatMap((i) => (i.versCompteId ? [i.compteId, i.versCompteId] : [i.compteId])))
   const names = new Map<string, string>()
   if (used.size > 1) for (const a of accounts ?? []) names.set(a.id, a.nom)
   return names
+}
+
+/** Compte d'une opération ; « Compte courant → Livret A » pour un virement. */
+export function accountPath(t: Transaction, names: Map<string, string>): string | undefined {
+  const from = names.get(t.compteId)
+  if (t.type !== 'virement') return from
+  return `${from ?? 'Compte supprimé'} → ${names.get(t.versCompteId ?? '') ?? 'Compte supprimé'}`
 }

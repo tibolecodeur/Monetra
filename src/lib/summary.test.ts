@@ -14,6 +14,19 @@ const tx = (t: Partial<Transaction>): Transaction => ({
 })
 
 describe('summarize', () => {
+  it('virement : mettre de côté compte comme épargne, les autres ne comptent pas', () => {
+    const s = summarize(
+      [
+        tx({ type: 'revenu', montant: 1000, categorie: 'revenu' }),
+        tx({ type: 'virement', montant: 100, categorie: 'epargne', versCompteId: 'livret' }),
+        tx({ type: 'virement', montant: 300, categorie: 'virement', versCompteId: 'a2' }),
+      ],
+      [],
+    )
+    expect(s.resteAVivre).toBe(900)
+    expect(s.parCategorie).toEqual([{ categorie: 'epargne', total: 100 }])
+  })
+
   it('sépare charges fixes et dépenses variables et calcule le reste à vivre', () => {
     const s = summarize(
       [

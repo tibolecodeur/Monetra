@@ -8,10 +8,10 @@ import { Segmented } from '../components/Segmented'
 import { TransactionRow } from '../components/TransactionRow'
 import { formatDayHeading, type MonthKey } from '../lib/dates'
 import { formatMoney, formatSigned, round2 } from '../lib/format'
-import { accountLabels, useAccounts, useMonthTransactions } from '../lib/hooks'
+import { accountLabels, accountPath, useAccounts, useMonthTransactions } from '../lib/hooks'
 import { deleteTransaction, restoreTransaction } from '../lib/mutations'
 import { useToast } from '../lib/toast'
-import type { Transaction, TransactionType } from '../lib/types'
+import type { FlowType, Transaction } from '../lib/types'
 import { NavHeader } from '../components/NavHeader'
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
   onAdd?: () => void
 }
 
-type Filter = 'tout' | TransactionType
+type Filter = 'tout' | FlowType
 
 export function Transactions({ month, onMonthChange, onSelect, onAdd }: Props) {
   const accounts = useAccounts()
@@ -42,7 +42,7 @@ export function Transactions({ month, onMonthChange, onSelect, onAdd }: Props) {
     let sorties = 0
     for (const t of transactions ?? []) {
       if (t.type === 'revenu') entrees += t.montant
-      else sorties += t.montant
+      else if (t.type === 'depense') sorties += t.montant
       if (filter !== 'tout' && t.type !== filter) continue
       const list = map.get(t.date) ?? []
       list.push(t)
@@ -106,7 +106,9 @@ export function Transactions({ month, onMonthChange, onSelect, onAdd }: Props) {
         ) : (
           <AnimatePresence initial={false}>
             {groups.map(([date, list]) => {
-              const dayNet = round2(list.reduce((s, t) => s + (t.type === 'revenu' ? t.montant : -t.montant), 0))
+              // Les virements entre vos comptes ne changent pas le solde du jour.
+              const flows = list.filter((t) => t.type !== 'virement')
+              const dayNet = round2(flows.reduce((s, t) => s + (t.type === 'revenu' ? t.montant : -t.montant), 0))
               return (
                 <motion.section
                   key={date}
@@ -118,10 +120,12 @@ export function Transactions({ month, onMonthChange, onSelect, onAdd }: Props) {
                 >
                   <h3 className="day-title">
                     <span>{formatDayHeading(date)}</span>
-                    <span className="amount">
-                      {dayNet > 0 ? '+' : dayNet < 0 ? '−' : ''}
-                      {formatMoney(Math.abs(dayNet))}
-                    </span>
+                    {flows.length > 0 && (
+                      <span className="amount">
+                        {dayNet > 0 ? '+' : dayNet < 0 ? '−' : ''}
+                        {formatMoney(Math.abs(dayNet))}
+                      </span>
+                    )}
                   </h3>
                   <ul className="list">
                     <AnimatePresence initial={false}>
@@ -129,7 +133,7 @@ export function Transactions({ month, onMonthChange, onSelect, onAdd }: Props) {
                         <TransactionRow
                           key={t.id}
                           transaction={t}
-                          accountName={accountNames.get(t.compteId)}
+                          accountName={accountPath(t, accountNames)}
                           onSelect={onSelect}
                           onSwipeDelete={swipeDelete}
                         />

@@ -2,7 +2,15 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from './db'
 import { byNewest } from './hooks'
-import { addTransaction, duplicateTransaction, saveAccount, updateTransaction } from './mutations'
+import {
+  addTransaction,
+  deleteAccount,
+  deleteTransaction,
+  duplicateTransaction,
+  restoreTransaction,
+  saveAccount,
+  updateTransaction,
+} from './mutations'
 import { generateRecurring, saveRecurring, type RecurringInput } from './recurring'
 
 const loyer: RecurringInput = {
@@ -52,6 +60,49 @@ describe('saveRecurring', () => {
     expect(await dates()).toEqual(['2026-12-01', '2027-01-01'])
     expect(await solde()).toBe(500)
     expect((await db.recurring.toArray())[0]).toMatchObject({ montant: 510, derniereGeneration: '2027-01' })
+  })
+})
+
+describe('virements', () => {
+  const base = { date: '2026-12-21', montant: 100, note: '' }
+  const virement = { ...base, type: 'virement' as const, categorie: 'epargne' as const, compteId: 'a1', versCompteId: 'l1' }
+  const soldes = async () => [await solde(), (await db.accounts.get('l1'))?.solde, (await db.accounts.get('p1'))?.solde]
+
+  beforeEach(async () => {
+    await db.accounts.add({ id: 'l1', nom: 'Livret', type: 'livret', banque: '', solde: 200 })
+    await db.accounts.add({ id: 'p1', nom: 'PEL', type: 'pel', banque: '', solde: 0 })
+  })
+
+  it('débite un compte et crédite l’autre ; suppression et annulation font le chemin inverse', async () => {
+    const id = await addTransaction(virement)
+    expect(await soldes()).toEqual([900, 300, 0])
+    const t = (await db.transactions.get(id))!
+    await deleteTransaction(id)
+    expect(await soldes()).toEqual([1000, 200, 0])
+    await restoreTransaction(t)
+    expect(await soldes()).toEqual([900, 300, 0])
+  })
+
+  it('modification du montant, du compte d’arrivée, puis du type', async () => {
+    const id = await addTransaction(virement)
+    await updateTransaction(id, { ...virement, montant: 150, versCompteId: 'p1' })
+    expect(await soldes()).toEqual([850, 200, 150])
+    await updateTransaction(id, { ...base, type: 'depense', categorie: 'courses', compteId: 'a1' })
+    expect(await soldes()).toEqual([900, 200, 0])
+    expect(await db.transactions.get(id)).not.toHaveProperty('versCompteId')
+  })
+
+  it('une ancienne dépense « Épargne » convertie en virement crédite le livret', async () => {
+    const id = await addTransaction({ ...base, type: 'depense', categorie: 'epargne', compteId: 'a1' })
+    expect(await soldes()).toEqual([900, 200, 0])
+    await updateTransaction(id, virement)
+    expect(await soldes()).toEqual([900, 300, 0])
+  })
+
+  it('refuse de supprimer le compte d’arrivée d’un virement', async () => {
+    await addTransaction(virement)
+    expect((await deleteAccount('l1')).ok).toBe(false)
+    expect((await deleteAccount('p1')).ok).toBe(true)
   })
 })
 

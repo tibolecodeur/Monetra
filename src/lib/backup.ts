@@ -90,7 +90,12 @@ const isType = (v: unknown) => v === 'revenu' || v === 'depense'
 const CHECKS: Record<keyof BackupData, Check> = {
   accounts: (a) => isStr(a.id) && isStr(a.nom) && isStr(a.type) && isNum(a.solde),
   transactions: (t) =>
-    isStr(t.id) && isStr(t.date) && isNum(t.montant) && isType(t.type) && isStr(t.categorie) && isStr(t.compteId),
+    isStr(t.id) &&
+    isStr(t.date) &&
+    isNum(t.montant) &&
+    (isType(t.type) || (t.type === 'virement' && isStr(t.versCompteId) && t.versCompteId !== t.compteId)) &&
+    isStr(t.categorie) &&
+    isStr(t.compteId),
   recurring: (r) =>
     isStr(r.id) &&
     isStr(r.libelle) &&

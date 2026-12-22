@@ -1,4 +1,4 @@
-import type { AccountType, CategoryId } from './types'
+import type { AccountType, CategoryId, Transaction } from './types'
 
 export interface Category {
   id: CategoryId
@@ -17,12 +17,27 @@ export const EXPENSE_CATEGORIES: Category[] = [
 
 export const INCOME_CATEGORY: Category = { id: 'revenu', label: 'Revenu' }
 
+export const TRANSFER_CATEGORY: Category = { id: 'virement', label: 'Virement' }
+
 const BY_ID = new Map<CategoryId, Category>(
-  [...EXPENSE_CATEGORIES, INCOME_CATEGORY].map((c) => [c.id, c]),
+  [...EXPENSE_CATEGORIES, INCOME_CATEGORY, TRANSFER_CATEGORY].map((c) => [c.id, c]),
 )
 
 export function getCategory(id: CategoryId): Category {
   return BY_ID.get(id) ?? EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1]
+}
+
+/**
+ * Mettre de côté (compte courant → livret, PEL…) compte comme de l'épargne : cet argent n'est plus disponible
+ * pour vivre. Tout autre virement ne fait que déplacer de l'argent.
+ */
+export function transferCategory(from: AccountType, to: AccountType): CategoryId {
+  return from === 'courant' && to !== 'courant' ? 'epargne' : 'virement'
+}
+
+/** Virement qui ne compte ni comme un revenu ni comme une dépense. */
+export function isNeutral(t: Pick<Transaction, 'type' | 'categorie'>): boolean {
+  return t.type === 'virement' && t.categorie !== 'epargne'
 }
 
 export const ACCOUNT_TYPES: { id: AccountType; label: string }[] = [
