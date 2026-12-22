@@ -64,6 +64,7 @@ export function computeTrajectory(
 
   const scheduledOn = new Array<number>(days + 1).fill(0)
   for (const { recurring: r, date } of upcoming) {
+    if (isNeutral(r)) continue
     if (r.type === 'revenu') income += r.montant
     else scheduledOn[Number(date.slice(8))] += r.montant
   }

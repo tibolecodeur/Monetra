@@ -35,6 +35,7 @@ export function summarize(
   let revenusAVenir = 0
   let chargesFixesAVenir = 0
   for (const { recurring: r } of upcoming) {
+    if (isNeutral(r)) continue
     if (r.type === 'revenu') revenusAVenir += r.montant
     else chargesFixesAVenir += r.montant
   }

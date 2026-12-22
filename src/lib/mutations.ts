@@ -4,7 +4,7 @@ import { uid } from './uid'
 import type { Account, Recurring, Transaction } from './types'
 
 /** Répercute une opération sur les soldes (`direction` à −1 pour l'annuler). Un virement touche ses deux comptes. */
-async function applyToBalances(t: Transaction, direction: 1 | -1) {
+export async function applyToBalances(t: Omit<Transaction, 'id' | 'date' | 'note'>, direction: 1 | -1) {
   if (t.type === 'virement') {
     await adjustBalance(t.compteId, -t.montant * direction)
     if (t.versCompteId) await adjustBalance(t.versCompteId, t.montant * direction)
@@ -83,7 +83,7 @@ export async function saveAccount(input: Omit<Account, 'id' | 'solde'> & { id?: 
 export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const [txCount, recCount] = await Promise.all([
     db.transactions.filter((t) => t.compteId === id || t.versCompteId === id).count(),
-    db.recurring.where('compteId').equals(id).count(),
+    db.recurring.filter((r) => r.compteId === id || r.versCompteId === id).count(),
   ])
   if (txCount > 0 || recCount > 0) {
     return {

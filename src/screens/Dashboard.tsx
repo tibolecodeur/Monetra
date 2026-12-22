@@ -275,7 +275,7 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
                     <span className="row-meta">Prévu {relativeDay(date)?.toLowerCase() ?? `le ${formatShortDate(date)}`}</span>
                   </span>
                   <span className={`amount ${r.type}`}>
-                    <Money value={r.montant} sign={r.type === 'revenu' ? '+' : '−'} />
+                    <Money value={r.montant} sign={r.type === 'virement' ? '' : r.type === 'revenu' ? '+' : '−'} />
                   </span>
                 </li>
               ))}

@@ -1,4 +1,4 @@
-import type { AccountType, CategoryId, Transaction } from './types'
+import type { Account, AccountType, CategoryId, Transaction } from './types'
 
 export interface Category {
   id: CategoryId
@@ -33,6 +33,20 @@ export function getCategory(id: CategoryId): Category {
  */
 export function transferCategory(from: AccountType, to: AccountType): CategoryId {
   return from === 'courant' && to !== 'courant' ? 'epargne' : 'virement'
+}
+
+/** Effet d'un virement sur le reste à vivre, dit dans les formulaires. */
+export const TRANSFER_HINTS = {
+  epargne: 'Compté comme épargne : votre reste à vivre baisse, pas le total de vos comptes.',
+  neutre: "Déplace l'argent d'un compte à l'autre, sans toucher à votre reste à vivre.",
+}
+
+/** Comptes d'arrivée possibles depuis `fromId`, et celui retenu : d'office quand il n'y en a qu'un. */
+export function resolveTransfer(accounts: Account[], fromId: string, toId: string | null) {
+  const from = accounts.find((a) => a.id === fromId)
+  const destinations = accounts.filter((a) => a.id !== fromId)
+  const to = destinations.find((a) => a.id === toId) ?? (destinations.length === 1 ? destinations[0] : undefined)
+  return { destinations, to, categorie: from && to ? transferCategory(from.type, to.type) : null }
 }
 
 /** Virement qui ne compte ni comme un revenu ni comme une dépense. */

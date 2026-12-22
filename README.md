@@ -11,7 +11,7 @@ Monetra est une PWA de gestion de finances personnelles : suivre ses revenus, se
 
 - **Saisie rapide** : bouton `+` → montant → catégorie → Ajouter (3 taps).
 - **Catégories** : logement, courses, resto/fast-food, abonnements, loisirs, épargne, divers.
-- **Virements** entre vos comptes : l'un est débité, l'autre crédité. Du compte courant vers un compte d'épargne, le virement compte comme épargne dans le reste à vivre ; les autres sont neutres.
+- **Virements** entre vos comptes : l'un est débité, l'autre crédité. Du compte courant vers un compte d'épargne, le virement compte comme épargne dans le reste à vivre ; les autres sont neutres. Ponctuels ou automatiques chaque mois (Récurrents).
 - **Récurrents** : loyer, forfait, salaire… générés automatiquement chaque mois au jour indiqué, avec date de fin optionnelle.
 - **Tableau de bord du mois** : revenus, charges fixes, dépenses variables et reste à vivre (occurrences à venir incluses).
 - **Trajectoire** : la courbe des dépenses du mois et l'estimation jusqu'au dernier jour, face aux revenus ; on la lit au doigt. Elle répond à « est-ce que je tiens jusqu'au 31 ? ».

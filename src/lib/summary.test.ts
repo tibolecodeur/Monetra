@@ -14,6 +14,15 @@ const tx = (t: Partial<Transaction>): Transaction => ({
 })
 
 describe('summarize', () => {
+  it('virements récurrents à venir : l’épargne est une charge, les autres ne comptent pas', () => {
+    const upcoming = (['epargne', 'virement'] as const).map((categorie) => ({
+      recurring: { montant: 50, type: 'virement', categorie } as Recurring,
+    }))
+    const s = summarize([tx({ type: 'revenu', montant: 1000, categorie: 'revenu' })], upcoming)
+    expect(s.chargesFixesAVenir).toBe(50)
+    expect(s.resteAVivre).toBe(950)
+  })
+
   it('virement : mettre de côté compte comme épargne, les autres ne comptent pas', () => {
     const s = summarize(
       [

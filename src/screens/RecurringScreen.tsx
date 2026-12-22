@@ -3,12 +3,12 @@ import { EmptyState } from '../components/EmptyState'
 import { AnimatePresence, motion } from 'motion/react'
 import { Money } from '../components/AnimatedAmount'
 import { SwipeRow } from '../components/SwipeRow'
-import { getCategory } from '../lib/categories'
+import { getCategory, isNeutral, TRANSFER_CATEGORY } from '../lib/categories'
 import { useContextMenu } from '../lib/contextMenu'
 import { useLongPress } from '../lib/useLongPress'
 import { formatShortDate, today } from '../lib/dates'
 import { formatSigned, round2 } from '../lib/format'
-import { accountLabels, useAccounts, useRecurring } from '../lib/hooks'
+import { accountLabels, accountPath, useAccounts, useRecurring } from '../lib/hooks'
 import { deleteRecurring, restoreRecurring } from '../lib/mutations'
 import { useToast } from '../lib/toast'
 import type { Recurring } from '../lib/types'
@@ -31,8 +31,10 @@ export function RecurringScreen({ onAdd, onSelect }: Props) {
   const sorted = [...recurring].sort((a, b) => a.jourDuMois - b.jourDuMois || a.libelle.localeCompare(b.libelle))
   const active = sorted.filter((r) => !r.dateFin || r.dateFin >= now)
   const ended = sorted.filter((r) => r.dateFin && r.dateFin < now)
-  const sum = (type: Recurring['type']) =>
-    round2(active.filter((r) => r.type === type).reduce((s, r) => s + r.montant, 0))
+  const total = (list: Recurring[]) => round2(list.reduce((s, r) => s + r.montant, 0))
+  const revenus = total(active.filter((r) => r.type === 'revenu'))
+  // Comme sur l'accueil : un virement vers l'épargne est une charge du mois, les autres virements sont neutres.
+  const charges = total(active.filter((r) => r.type !== 'revenu' && !isNeutral(r)))
 
   // Suppression par glissement, annulable ; les transactions déjà générées sont conservées.
   const swipeDelete = (r: Recurring) => {
@@ -45,8 +47,8 @@ export function RecurringScreen({ onAdd, onSelect }: Props) {
       <AnimatePresence initial={false}>
       {list.map((r) => {
         const meta = [
-          getCategory(r.categorie).label,
-          accountNames.get(r.compteId),
+          r.type === 'virement' ? TRANSFER_CATEGORY.label : getCategory(r.categorie).label,
+          accountPath(r, accountNames),
           r.dateFin ? `jusqu'au ${formatShortDate(r.dateFin)}` : null,
         ]
           .filter(Boolean)
@@ -63,7 +65,7 @@ export function RecurringScreen({ onAdd, onSelect }: Props) {
     </ul>
   )
 
-  const net = round2(sum('revenu') - sum('depense'))
+  const net = round2(revenus - charges)
 
   return (
     <div className="screen">
@@ -78,12 +80,12 @@ export function RecurringScreen({ onAdd, onSelect }: Props) {
           <span className="pill">
             <ArrowDownLeft size={16} aria-hidden="true" className="pill-icon revenu" />
             <span className="pill-label">Revenus fixes</span>
-            <span className="amount revenu">{formatSigned(sum('revenu'), '+')}</span>
+            <span className="amount revenu">{formatSigned(revenus, '+')}</span>
           </span>
           <span className="pill">
             <ArrowUpRight size={16} aria-hidden="true" className="pill-icon" />
             <span className="pill-label">Charges fixes</span>
-            <span className="amount">{formatSigned(sum('depense'), '−')}</span>
+            <span className="amount">{formatSigned(charges, '−')}</span>
           </span>
         </div>
       </section>
@@ -152,7 +154,7 @@ function RecurringRow({ recurring: r, meta, onSelect, onDelete }: RowProps) {
         {meta && <span className="row-meta">{meta}</span>}
       </span>
       <span className={`amount ${r.type}`}>
-        <Money value={r.montant} sign={r.type === 'revenu' ? '+' : '−'} />
+        <Money value={r.montant} sign={r.type === 'virement' ? '' : r.type === 'revenu' ? '+' : '−'} />
       </span>
     </button>
   )

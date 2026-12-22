@@ -49,11 +49,13 @@ export interface Recurring {
   id: string
   libelle: string
   montant: number
-  type: FlowType
+  type: TransactionType
   /** 1 à 31 ; ramené au dernier jour pour les mois plus courts. */
   jourDuMois: number
   categorie: CategoryId
   compteId: string
+  /** Virement seulement : compte d'arrivée. */
+  versCompteId?: string
   /** Premier jour du mois de départ (YYYY-MM-DD). */
   dateDebut: string
   dateFin?: string

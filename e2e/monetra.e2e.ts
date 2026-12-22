@@ -578,8 +578,6 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(to.getByRole('radio', { name: 'Compte courant' })).toHaveCount(0)
     await to.getByRole('radio', { name: 'Livret A' }).tap()
     await expect(sheet.getByText('Compté comme épargne')).toBeVisible()
-    await page.waitForTimeout(800)
-    await page.screenshot({ path: 'test-results/virement-form.png' })
     await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
     await expect(sheet).toHaveCount(0)
     await expect(row('Livret A')).toHaveText(/2\s450,00/)
@@ -587,8 +585,32 @@ test.describe('Monetra en émulation iPhone', () => {
 
     await page.getByRole('button', { name: 'Opérations' }).tap()
     await expect(page.getByText('Compte courant → Livret A')).toBeVisible()
-    await page.waitForTimeout(3500)
-    await page.screenshot({ path: 'test-results/virement-liste.png' })
+  })
+
+  test('virement récurrent : échéance passée répercutée sur les deux comptes', async ({ page }) => {
+    // Long formulaire en verre : le rendu logiciel des tests approche la limite de 30 s.
+    test.slow()
+    await openWithDemo(page)
+    const sheet = page.getByTestId('sheet')
+    await page.getByRole('button', { name: 'Récurrents' }).tap()
+    await page.getByRole('button', { name: 'Nouveau récurrent' }).tap()
+    await sheet.getByRole('radio', { name: 'Virement' }).tap()
+    await sheet.getByLabel('Libellé').fill('Épargne du mois')
+    await sheet.getByLabel('Montant (€)').fill('50')
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(sheet.getByRole('alert')).toContainText("compte d'arrivée")
+    await sheet.getByRole('combobox', { name: 'Vers' }).tap()
+    await page.getByRole('option', { name: 'Livret A' }).tap()
+    await expect(sheet.getByText('Compté comme épargne')).toBeVisible()
+    const counted = sheet.getByRole('switch', { name: 'Déjà compté dans les soldes' })
+    await counted.tap()
+    await expect(counted).not.toBeChecked()
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByText(/Virement · .+ → Livret A/)).toBeVisible()
+    await page.getByRole('button', { name: 'Réglages' }).tap()
+    await expect(page.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible()
+    await expect(page.locator('.row', { hasText: 'Livret A' }).locator('.amount')).toHaveText(/2\s400,00/)
   })
 
   test.describe('écran d’ouverture', () => {

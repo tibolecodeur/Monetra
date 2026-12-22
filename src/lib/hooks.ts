@@ -33,7 +33,7 @@ export function accountLabels(accounts: Account[] | undefined, items: { compteId
 }
 
 /** Compte d'une opération ; « Compte courant → Livret A » pour un virement. */
-export function accountPath(t: Transaction, names: Map<string, string>): string | undefined {
+export function accountPath(t: Pick<Transaction, 'type' | 'compteId' | 'versCompteId'>, names: Map<string, string>): string | undefined {
   const from = names.get(t.compteId)
   if (t.type !== 'virement') return from
   return `${from ?? 'Compte supprimé'} → ${names.get(t.versCompteId ?? '') ?? 'Compte supprimé'}`

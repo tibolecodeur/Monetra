@@ -1,6 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { EXPENSE_CATEGORIES, INCOME_CATEGORY, transferCategory } from '../lib/categories'
+import { EXPENSE_CATEGORIES, INCOME_CATEGORY, resolveTransfer, TRANSFER_HINTS } from '../lib/categories'
 import { addDays, formatShortDate, today } from '../lib/dates'
 import { amountToInput, formatMoney, parseAmount } from '../lib/format'
 import { useAccounts } from '../lib/hooks'
@@ -63,11 +63,7 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
   const selectedAccount =
     compteId ?? (accounts.some((a) => a.id === lastAccount) ? lastAccount! : accounts[0].id)
 
-  // Virement : compte d'arrivée, choisi d'office quand il n'y en a qu'un possible.
-  const from = accounts.find((a) => a.id === selectedAccount)
-  const destinations = accounts.filter((a) => a.id !== selectedAccount)
-  const to = destinations.find((a) => a.id === versId) ?? (destinations.length === 1 ? destinations[0] : undefined)
-  const transferCat = from && to ? transferCategory(from.type, to.type) : null
+  const { destinations, to, categorie: transferCat } = resolveTransfer(accounts, selectedAccount, versId)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -227,13 +223,7 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
             error={errors.to}
             errorId={ids.toError}
           />
-          {transferCat && (
-            <p className="hint">
-              {transferCat === 'epargne'
-                ? 'Compté comme épargne : votre reste à vivre baisse, pas le total de vos comptes.'
-                : "Déplace l'argent d'un compte à l'autre, sans toucher à votre reste à vivre."}
-            </p>
-          )}
+          {transferCat && <p className="hint">{TRANSFER_HINTS[transferCat === 'epargne' ? 'epargne' : 'neutre']}</p>}
         </>
       )}
 

@@ -99,6 +99,20 @@ describe('virements', () => {
     expect(await soldes()).toEqual([900, 300, 0])
   })
 
+  it('récurrent : chaque échéance débite un compte et crédite l’autre', async () => {
+    const mensuel: RecurringInput = { ...loyer, libelle: 'Épargne', type: 'virement', categorie: 'epargne', montant: 50.1, versCompteId: 'l1' }
+    await saveRecurring(mensuel, { alreadyCounted: true })
+    expect(await soldes()).toEqual([1000, 200, 0])
+    // Deux mois sans ouvrir l'app : deux échéances rattrapées.
+    vi.setSystemTime(new Date(2027, 1, 3))
+    expect(await generateRecurring()).toBe(2)
+    expect(await soldes()).toEqual([899.8, 300.2, 0])
+    expect((await db.transactions.toArray()).every((t) => t.versCompteId === 'l1')).toBe(true)
+    // Le compte d'arrivée reste protégé même sans opération.
+    await db.transactions.clear()
+    expect((await deleteAccount('l1')).ok).toBe(false)
+  })
+
   it('refuse de supprimer le compte d’arrivée d’un virement', async () => {
     await addTransaction(virement)
     expect((await deleteAccount('l1')).ok).toBe(false)

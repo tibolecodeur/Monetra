@@ -87,20 +87,24 @@ const isStr = (v: unknown) => typeof v === 'string'
 const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
 const isType = (v: unknown) => v === 'revenu' || v === 'depense'
 
+/** Revenu, dépense, ou virement avec un compte d'arrivée différent du départ. */
+const isTyped: Check = (v) =>
+  isType(v.type) || (v.type === 'virement' && isStr(v.versCompteId) && v.versCompteId !== v.compteId)
+
 const CHECKS: Record<keyof BackupData, Check> = {
   accounts: (a) => isStr(a.id) && isStr(a.nom) && isStr(a.type) && isNum(a.solde),
   transactions: (t) =>
     isStr(t.id) &&
     isStr(t.date) &&
     isNum(t.montant) &&
-    (isType(t.type) || (t.type === 'virement' && isStr(t.versCompteId) && t.versCompteId !== t.compteId)) &&
+    isTyped(t) &&
     isStr(t.categorie) &&
     isStr(t.compteId),
   recurring: (r) =>
     isStr(r.id) &&
     isStr(r.libelle) &&
     isNum(r.montant) &&
-    isType(r.type) &&
+    isTyped(r) &&
     isNum(r.jourDuMois) &&
     isStr(r.compteId) &&
     isStr(r.dateDebut),
