@@ -1,3 +1,15 @@
+'use client'
+
+// GlassSelect — a select whose list is one body of liquid glass with its trigger: it swells out
+// of the whole button, holds on by a neck that thins and snaps, and closes by the same motion
+// played backwards (GlassPopup, `glass-popup.tsx`).
+//
+//   <GlassSelect label="Role" placeholder="Pick a role" options={[{ value: 'admin', label: 'Admin' }]} />
+//
+// UI SDK owns the behaviour (keyboard, typeahead, focus, the top layer, positioning, ARIA); the
+// kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
+// Without WebGL2 it is a plain frosted list.
+
 import { Select, SelectContent, SelectItem, SelectLabel, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import type { CSSProperties, ReactNode } from 'react'
 

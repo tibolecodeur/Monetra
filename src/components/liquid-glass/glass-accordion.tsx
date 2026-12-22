@@ -1,3 +1,46 @@
+'use client'
+
+// GlassAccordion — a list of glass pills that each open into a card. Press a pill and it grows,
+// in width and height together, into a card that holds its content, while the other pills make
+// room. Its label leaves at once; the content arrives once the card has room for it. Up and down
+// buttons step from card to card without closing one, and a close button, or Escape, hands the
+// card back to its pill.
+//
+//   <GlassAccordion>
+//     <GlassAccordionPrevious />
+//     <GlassAccordionNext />
+//     <GlassAccordionList>
+//       <GlassAccordionItem value="salah">
+//         <GlassAccordionTrigger>Salah</GlassAccordionTrigger>
+//         <GlassAccordionContent>Five prayers a day, facing the Kaaba.</GlassAccordionContent>
+//       </GlassAccordionItem>
+//       <GlassAccordionItem value="sawm">…</GlassAccordionItem>
+//     </GlassAccordionList>
+//     <GlassAccordionClose />
+//   </GlassAccordion>
+//
+// The buttons are yours to place, with classes (they show only while a card is open); leave them
+// out and Escape, or another pill, still closes a card. `value` and `onValueChange` say which
+// card is open, to show something beside the list that goes with it.
+//
+// `variant="tiles"` is the other accordion: a block of glass tiles that lie against each other
+// and part to let one open, for questions and answers. Its items are the accordion's own
+// children, with no list and no buttons, and pressing an open tile closes it:
+//
+//   <GlassAccordion variant="tiles" defaultValue={['hours']}>
+//     <GlassAccordionItem value="hours">
+//       <GlassAccordionTrigger>When does the fast begin and end?</GlassAccordionTrigger>
+//       <GlassAccordionContent>From dawn until sunset.</GlassAccordionContent>
+//     </GlassAccordionItem>
+//   </GlassAccordion>
+//
+// One item is open at a time unless `multiple` is set; `collapsible={false}` keeps one open.
+// Both wear the glass of everything that opens over the page (Dialog's pane): they frost and
+// bend the page behind them, so put the accordion over something.
+// UI SDK owns the behaviour (the open items, the keyboard, headings, ARIA, find in page); the
+// kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
+// Without WebGL2 the pills and the tiles are plain frosted panels. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
