@@ -491,6 +491,35 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(page.getByTestId('safety-copies')).toContainText('Copie du jour')
   })
 
+  test('récurrent : mois de départ vidé refusé, échéance passée déjà comptée dans le solde', async ({ page }) => {
+    await openWithDemo(page)
+    const total = page.locator('.footnote .sr-only, .footnote strong').first()
+    const before = await total.textContent()
+    await page.getByRole('button', { name: 'Récurrents' }).tap()
+    await page.getByRole('button', { name: 'Nouveau récurrent' }).tap()
+    const sheet = page.getByTestId('sheet')
+    await sheet.getByLabel('Libellé').fill('Salle de sport')
+    await sheet.getByLabel('Montant (€)').fill('25')
+    const counted = sheet.getByRole('switch', { name: 'Déjà compté dans le solde' })
+    await expect(counted).toBeChecked()
+
+    await sheet.getByLabel('À partir de').fill('')
+    await expect(counted).toHaveCount(0)
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(sheet.getByRole('alert')).toContainText('Choisissez le mois de départ')
+
+    await sheet.getByLabel('À partir de').fill('2026-10')
+    await expect(counted).toBeChecked()
+    await page.screenshot({ path: 'test-results/recurrent-deja-compte.png' })
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).tap()
+    await expect(page.getByText('1 transaction(s) créée(s)')).toBeVisible()
+    await expect(sheet).toHaveCount(0)
+    await page.getByRole('button', { name: 'Accueil' }).tap()
+    // Le total des comptes n'a pas bougé.
+    expect(before).toMatch(/\d/)
+    await expect(total).toHaveText(before!)
+  })
+
   test.describe('écran d’ouverture', () => {
     // Densité ×1 : allège le rendu logiciel des tests pour le chronométrage ; ce qu'on vérifie n'en dépend pas.
     test.use({ deviceScaleFactor: 1 })

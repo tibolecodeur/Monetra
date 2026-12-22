@@ -19,6 +19,11 @@ export function currentMonth(): MonthKey {
   return monthOf(today())
 }
 
+/** Mois YYYY-MM bien formé (un champ « mois » vidé donne une chaîne vide). */
+export function isMonthKey(value: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
 export function addMonths(month: MonthKey, delta: number): MonthKey {
   const [y, m] = month.split('-').map(Number)
   const d = new Date(y, m - 1 + delta, 1)
