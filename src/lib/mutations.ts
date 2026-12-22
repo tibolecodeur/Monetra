@@ -17,8 +17,8 @@ async function adjustBalance(compteId: string, delta: number) {
     })
 }
 
-export async function addTransaction(input: Omit<Transaction, 'id'>): Promise<string> {
-  const t: Transaction = { ...input, id: uid() }
+export async function addTransaction(input: Omit<Transaction, 'id' | 'creeLe'>): Promise<string> {
+  const t: Transaction = { ...input, id: uid(), creeLe: new Date().toISOString() }
   await db.transaction('rw', db.transactions, db.accounts, async () => {
     await db.transactions.add(t)
     await adjustBalance(t.compteId, signed(t))
@@ -41,7 +41,7 @@ export async function restoreTransaction(t: Transaction) {
   })
 }
 
-export async function updateTransaction(id: string, changes: Omit<Transaction, 'id'>) {
+export async function updateTransaction(id: string, changes: Omit<Transaction, 'id' | 'creeLe'>) {
   await db.transaction('rw', db.transactions, db.accounts, async () => {
     const previous = await db.transactions.get(id)
     if (!previous) return

@@ -6,10 +6,11 @@ import { RecurringForm } from './components/RecurringForm'
 import { Sheet } from './components/Sheet'
 import { Splash } from './components/Splash'
 import { TransactionForm } from './components/TransactionForm'
-import { currentMonth, type MonthKey } from './lib/dates'
+import { currentMonth, monthOf, type MonthKey } from './lib/dates'
 import { generateRecurring } from './lib/recurring'
 import { takeDailySnapshot } from './lib/safety'
 import type { Account, Recurring, Transaction, TransactionType } from './lib/types'
+import { useToday } from './lib/useToday'
 import { Dashboard } from './screens/Dashboard'
 import { RecurringScreen } from './screens/RecurringScreen'
 import { Settings } from './screens/Settings'
@@ -31,6 +32,13 @@ function screenFromHash(): Screen {
 export default function App() {
   const [screen, setScreen] = useState<Screen>(screenFromHash)
   const [month, setMonth] = useState<MonthKey>(currentMonth)
+  // App restée ouverte au passage d'un mois : on suit le mois courant, sauf si un autre mois est consulté.
+  const day = useToday()
+  const [lastMonth, setLastMonth] = useState<MonthKey>(month)
+  if (monthOf(day) !== lastMonth) {
+    setLastMonth(monthOf(day))
+    if (month === lastMonth) setMonth(monthOf(day))
+  }
   const [modal, setModal] = useState<Modal>(null)
   const main = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
@@ -64,7 +72,7 @@ export default function App() {
     return () => cancelAnimationFrame(frame)
   }, [screen])
 
-  // Génère les récurrents au lancement et quand l'app revient au premier plan.
+  // Génère les récurrents au lancement, quand l'app revient au premier plan et quand le jour change.
   useEffect(() => {
     // Puis la copie de sécurité du jour, une fois les récurrents à jour.
     const refresh = () => void generateRecurring().then(() => takeDailySnapshot())
@@ -72,7 +80,7 @@ export default function App() {
     const onVisible = () => document.visibilityState === 'visible' && refresh()
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [])
+  }, [day])
 
   const navigate = (s: Screen) => {
     // Comme sur iOS : toucher l'onglet déjà ouvert remonte en haut de l'écran, en défilant.

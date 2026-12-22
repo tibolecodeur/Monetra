@@ -520,6 +520,45 @@ test.describe('Monetra en émulation iPhone', () => {
     await expect(total).toHaveText(before!)
   })
 
+  test('app restée ouverte au changement de mois : elle suit, sauf si un autre mois est consulté', async ({ page }) => {
+    await openWithDemo(page)
+    const wakeAt = async (date: string) => {
+      await page.clock.setFixedTime(new Date(date))
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    }
+    await expect(page.locator('header').getByText('Octobre 2026')).toBeVisible()
+    await wakeAt('2026-11-01T09:00:00')
+    await expect(page.locator('header').getByText('Novembre 2026')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Mois précédent' }).tap()
+    await expect(page.locator('header').getByText('Octobre 2026')).toBeVisible()
+    await wakeAt('2026-12-01T09:00:00')
+    await page.waitForTimeout(500)
+    await expect(page.locator('header').getByText('Octobre 2026')).toBeVisible()
+  })
+
+  test('solde négatif sans touche « − » : interrupteur, relu à la réouverture', async ({ page }) => {
+    await openWithDemo(page)
+    await page.getByRole('button', { name: 'Réglages' }).tap()
+    await page.getByRole('button', { name: 'Ajouter un compte' }).tap()
+    const sheet = page.getByTestId('sheet')
+    await sheet.getByLabel('Nom').fill('Découvert')
+    await sheet.getByLabel('Solde actuel (€)').fill('30,50')
+    const negative = sheet.getByRole('switch', { name: 'Solde négatif' })
+    await expect(negative).not.toBeChecked()
+    await negative.tap()
+    await expect(negative).toBeChecked()
+    await page.screenshot({ path: 'test-results/solde-negatif.png' })
+    await sheet.getByRole('button', { name: 'Créer le compte' }).tap()
+    await expect(sheet).toHaveCount(0)
+
+    const row = page.locator('.row', { hasText: 'Découvert' })
+    await expect(row).toContainText(/-30,50/)
+    await row.tap()
+    await expect(sheet.getByLabel('Solde actuel (€)')).toHaveValue('30,50')
+    await expect(negative).toBeChecked()
+  })
+
   test.describe('écran d’ouverture', () => {
     // Densité ×1 : allège le rendu logiciel des tests pour le chronométrage ; ce qu'on vérifie n'en dépend pas.
     test.use({ deviceScaleFactor: 1 })

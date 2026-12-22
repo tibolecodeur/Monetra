@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from './db'
-import { saveAccount } from './mutations'
+import { byNewest } from './hooks'
+import { addTransaction, duplicateTransaction, saveAccount, updateTransaction } from './mutations'
 import { generateRecurring, saveRecurring, type RecurringInput } from './recurring'
 
 const loyer: RecurringInput = {
@@ -51,6 +52,32 @@ describe('saveRecurring', () => {
     expect(await dates()).toEqual(['2026-12-01', '2027-01-01'])
     expect(await solde()).toBe(500)
     expect((await db.recurring.toArray())[0]).toMatchObject({ montant: 510, derniereGeneration: '2027-01' })
+  })
+})
+
+describe('ordre des opérations', () => {
+  const op = { montant: 1, type: 'depense' as const, categorie: 'courses' as const, compteId: 'a1' }
+  const notes = async () => (await db.transactions.toArray()).sort(byNewest).map((t) => t.note)
+
+  it('la dernière saisie d’abord dans une même journée, les anciennes sans heure ensuite', async () => {
+    await db.transactions.add({ ...op, id: 'vieille', date: '2026-12-21', note: 'sans heure' })
+    for (const [i, note] of ['a', 'b', 'c', 'd'].entries()) {
+      vi.setSystemTime(new Date(2026, 11, 21, 12, i))
+      await addTransaction({ ...op, date: '2026-12-21', note })
+    }
+    await addTransaction({ ...op, date: '2026-12-20', note: 'hier' })
+    expect(await notes()).toEqual(['d', 'c', 'b', 'a', 'sans heure', 'hier'])
+  })
+
+  it('modifier garde la place, dupliquer passe en tête', async () => {
+    const id = await addTransaction({ ...op, date: '2026-12-21', note: 'a' })
+    vi.setSystemTime(new Date(2026, 11, 21, 13))
+    await addTransaction({ ...op, date: '2026-12-21', note: 'b' })
+    vi.setSystemTime(new Date(2026, 11, 21, 14))
+    await updateTransaction(id, { ...op, date: '2026-12-21', note: 'a2' })
+    expect(await notes()).toEqual(['b', 'a2'])
+    await duplicateTransaction((await db.transactions.get(id))!, '2026-12-21')
+    expect(await notes()).toEqual(['a2', 'b', 'a2'])
   })
 })
 

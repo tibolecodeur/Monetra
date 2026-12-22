@@ -1,5 +1,5 @@
 import { db } from './db'
-import { addMonths, currentMonth, dayInMonth, isMonthKey, monthOf, today, type MonthKey } from './dates'
+import { addMonths, dayInMonth, isMonthKey, monthOf, today, type MonthKey } from './dates'
 import { round2 } from './format'
 import { uid } from './uid'
 import type { Recurring, Transaction } from './types'
@@ -28,7 +28,7 @@ export function dueOccurrences(r: Recurring, now = today()): { month: MonthKey; 
 
 /** Occurrences prévues dans `month` mais pas encore passées. */
 export function upcomingOccurrences(recurring: Recurring[], month: MonthKey, now = today()) {
-  if (month < currentMonth()) return []
+  if (month < monthOf(now)) return []
   return recurring
     .map((r) => ({ recurring: r, date: dayInMonth(month, r.jourDuMois) }))
     .filter(
@@ -55,6 +55,7 @@ export function generateRecurring(): Promise<number> {
 async function generateFor(r: Recurring, now: string, adjustBalance = true): Promise<number> {
   const due = dueOccurrences(r, now)
   if (due.length === 0) return 0
+  const creeLe = new Date().toISOString()
   const txs: Transaction[] = due.map(({ date }) => ({
     id: uid(),
     date,
@@ -64,6 +65,7 @@ async function generateFor(r: Recurring, now: string, adjustBalance = true): Pro
     compteId: r.compteId,
     note: r.libelle,
     recurringId: r.id,
+    creeLe,
   }))
   await db.transactions.bulkAdd(txs)
   const account = adjustBalance ? await db.accounts.get(r.compteId) : undefined

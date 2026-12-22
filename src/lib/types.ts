@@ -32,6 +32,8 @@ export interface Transaction {
   compteId: string
   note: string
   recurringId?: string
+  /** Instant ISO de la saisie : ordonne les opérations d'un même jour (absent des plus anciennes). */
+  creeLe?: string
 }
 
 export interface Recurring {

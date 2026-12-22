@@ -8,6 +8,10 @@ import { Button } from './Button'
 import { useConfirm } from '../lib/confirm'
 import { GlassSelect } from './liquid-glass/glass-select'
 import { GlassInput } from './liquid-glass/glass-input'
+import { Switch } from './liquid-glass/controls/Switch'
+
+/** Le violet d'accent (--color-accent) : l'interrupteur en verre veut une couleur, pas une variable CSS. */
+const ACCENT = '#7c4dff'
 
 interface Props {
   account?: Account
@@ -23,19 +27,24 @@ export function AccountForm({ account, onDone }: Props) {
   const [nom, setNom] = useState(account?.nom ?? '')
   const [type, setType] = useState<AccountType>(account?.type ?? 'courant')
   const [banque, setBanque] = useState(account?.banque ?? '')
-  const initialSolde = account ? amountToInput(account.solde) : ''
+  const initialSolde = account ? amountToInput(Math.abs(account.solde)) : ''
   const [solde, setSolde] = useState(initialSolde)
+  // Le clavier décimal de l'iPhone n'a pas de touche « − » : le signe se choisit avec un interrupteur.
+  const initialOverdrawn = account ? account.solde < 0 : false
+  const [overdrawn, setOverdrawn] = useState(initialOverdrawn)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     const raw = solde.trim()
-    const negative = raw.startsWith('-')
-    const value = raw === '' ? 0 : parseAmount(negative ? raw.slice(1) : raw)
+    // Le « − » reste accepté au clavier (ordinateur).
+    const typedMinus = /^[-−]/.test(raw)
+    const amount = raw === '' ? 0 : parseAmount(typedMinus ? raw.slice(1) : raw)
+    const value = (overdrawn || typedMinus) && amount !== 0 ? -amount : amount
     const next: Errors = {}
     if (!nom.trim()) next.nom = 'Donnez un nom au compte, par exemple « Compte courant ».'
-    if (Number.isNaN(value)) next.solde = 'Solde invalide : utilisez des chiffres, par exemple 1250,40 ou -30.'
+    if (Number.isNaN(value)) next.solde = 'Solde invalide : utilisez des chiffres, par exemple 1250,40.'
     setErrors(next)
     if (next.nom) return document.getElementById(ids.nom)?.focus()
     if (next.solde) return document.getElementById(ids.solde)?.focus()
@@ -46,7 +55,7 @@ export function AccountForm({ account, onDone }: Props) {
       type,
       banque: banque.trim(),
       // Solde non retouché : on laisse celui de la base, peut-être plus récent que la fiche.
-      solde: account && solde === initialSolde ? undefined : negative ? -value : value,
+      solde: account && solde === initialSolde && overdrawn === initialOverdrawn ? undefined : value,
     })
     toast({ message: account ? 'Compte modifié' : 'Compte créé' })
     onDone()
@@ -111,6 +120,16 @@ export function AccountForm({ account, onDone }: Props) {
           </span>
         )}
       </label>
+      <div className="switch-row glass-switch-row">
+        <Switch
+          label="Solde négatif"
+          description="Compte à découvert"
+          labelSide="left"
+          color={ACCENT}
+          checked={overdrawn}
+          onChange={setOverdrawn}
+        />
+      </div>
       {errors.form && (
         <p className="field-error" role="alert">
           {errors.form}

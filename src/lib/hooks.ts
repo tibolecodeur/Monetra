@@ -11,11 +11,16 @@ export function useRecurring(): Recurring[] | undefined {
   return useLiveQuery(() => db.recurring.toArray())
 }
 
+/** Plus récente d'abord ; dans une même journée, la dernière saisie d'abord. */
+export function byNewest(a: Transaction, b: Transaction): number {
+  return b.date.localeCompare(a.date) || (b.creeLe ?? '').localeCompare(a.creeLe ?? '')
+}
+
 /** Transactions du mois, de la plus récente à la plus ancienne. */
 export function useMonthTransactions(month: MonthKey): Transaction[] | undefined {
   return useLiveQuery(() => {
     const [start, end] = monthBounds(month)
-    return db.transactions.where('date').between(start, end, true, true).reverse().sortBy('date')
+    return db.transactions.where('date').between(start, end, true, true).toArray().then((list) => list.sort(byNewest))
   }, [month])
 }
 
