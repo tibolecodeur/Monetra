@@ -1,3 +1,34 @@
+'use client'
+
+// GlassDateReel — a date and time picker of wheels that turn through one band across them.
+//
+//        Sep   24   2026    8   55   AM
+//      ( Oct   25   2027    9   00   PM )      ← the band: one quiet fill across every reel
+//        Nov   26   2028   10   05
+//
+//   <GlassDateReel aria-label="Send at" defaultValue="2026-12-10T09:00" />
+//   <GlassDateReel mode="date" min="2026-01-01" max="2027-12-31" />
+//   <GlassDateReel mode="time" minuteStep={5} hourCycle={24} />
+//
+// Every reel is a segment of UI SDK's Date Input (Time Input with `mode="time"`): the segment's
+// own input lies over its reel, so the keyboard, typing, the form, the Field it is in and the ARIA
+// (a group of spinbuttons) are UI SDK's, and the reels are drawn over them. The value is UI SDK's:
+// an ISO string ("2026-12-10T09:00", "2026-12-10" or "09:00"), and `onValueChange` runs once a reel
+// has come to rest. Flick a reel and it glides on and lands on an entry; drag it past its first or
+// last entry and it stretches and comes back; a tap above or below the band turns that entry in;
+// the wheel turns it too. The month, the day, the hour and the minute go round; the year and AM/PM
+// end. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
+//
+// The band is not glass: a flat fill, no engine, no picture of the page. Above it, a sharp copy of
+// the reels shows what the band holds.
+//
+// The motion was measured frame by frame on Arc UI's Date reel (uiarc.dev/components/date-reel):
+// its drum (20° a row, a radius of 3.36 rows, a perspective four radii away, opacity cos^1.5), its
+// drag (one row per row of arc under the finger), its flick (friction of e^-3t that lands on an
+// entry), its settle (a spring of ω 17.5, ζ 1.04), its stretch (`rubberBand`, 3 rows, 0.5) and its
+// way in (each reel 70 ms after the last). Only what a recording of its page shows was taken; the
+// code is the kit's own (DATE_REEL).
+
 import { DateInput, DateInputSegment, createDateInputController, type DateInputSegmentData } from '@ui-sdk/react/date-input'
 import { TimeInput, TimeInputSegment, createTimeInputController } from '@ui-sdk/react/time-input'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
@@ -218,7 +249,7 @@ class Reels {
       reel.wait -= dt
       return true
     }
-    if (this.reduced) {
+    if (this.reduced && reel.motion !== 'wheel') {
       reel.pos = reel.target
       return this.rest(reel)
     }
@@ -234,10 +265,11 @@ class Reels {
     }
     if (reel.motion === 'wheel') {
       reel.wheelIdle += dt
-      if (reel.wheelIdle > 0.15) reel.wheelTarget = this.land(reel, reel.wheelTarget)
-      const moving = stepSpring(reel.spring, reel.wheelTarget, DATE_REEL.wheelSpring, dt)
-      reel.pos = reel.spring.x
-      if (!moving && reel.wheelIdle > 0.15) {
+      const idle = reel.wheelIdle > 0.15
+      if (idle) reel.wheelTarget = this.land(reel, reel.wheelTarget)
+      const moving = !this.reduced && stepSpring(reel.spring, reel.wheelTarget, DATE_REEL.wheelSpring, dt)
+      reel.pos = this.reduced ? this.land(reel, reel.wheelTarget) : reel.spring.x
+      if (!moving && idle) {
         reel.target = reel.wheelTarget
         return this.rest(reel)
       }

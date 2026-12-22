@@ -1,3 +1,8 @@
+'use client'
+
+// Behaviour (role, keyboard, the hidden input a form reads) comes from UI SDK's checkbox.
+// Needs @ui-sdk/core and @ui-sdk/react.
+
 import { Checkbox as CheckboxControl } from '@ui-sdk/react/checkbox'
 import { useId, useRef, type ReactNode } from 'react'
 

@@ -1,3 +1,30 @@
+// glass-wave-model — the timeline of the wave that Sweep turns a page behind: where its front, its colour, its edges and its particles are at each moment.
+//
+// Not ours: taken whole from Distortion Waves 0.1.0 by Jakub Antalik (libraries.dev/waves),
+// github.com/Jakubantalik/Libraries.dev, packages/distortion-waves/src/model.ts, as of 10 December 2026 (2ac798e: the look for a light surface). Only the formatting is changed.
+// It is driven by glass-sweep.ts (a page that turns behind the wave).
+// COPY THIS FILE VERBATIM, this notice included.
+//
+// MIT License. Copyright (c) 2026 Jakub Antalik.
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+// associated documentation files (the "Software"), to deal in the Software without restriction,
+// including without limitation the rights to use, copy, modify, merge, publish, distribute,
+// sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions: The above copyright notice and this
+// permission notice shall be included in all copies or substantial portions of the Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+// NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+// DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+/* Distortion waves — the timeline, ported line for line from DistortionWavesKit
+   (packages/distortion-waves/ports/ios/DistortionWavesKit: WaveFront.swift,
+   WaveParticles.swift, WaveRim.swift, DistortionWaveStyle.swift). Everything on
+   screen is a pure function of one progress number, so the React component and
+   the SwiftUI library move alike. Lengths are in points (CSS pixels on the
+   web), times in seconds. */
+
 export type WaveType = 'vertical' | 'horizontal' | 'center'
 export type RGB = [number, number, number]
 
@@ -88,6 +115,124 @@ export function singlePalette(c: RGB): Palette {
     ahead: mix(c, [255, 255, 255], 0.45),
     behind: mix(c, [0, 0, 0], 0.3),
   }
+}
+
+/** The surface the wave is drawn on. On a light one the wave keeps to the
+    look the showcase's light components were tuned to: see `lightStyle`. */
+export type Appearance = 'light' | 'dark'
+
+/** The palettes on a light surface: the same hues less their pale tints. On
+    white the pale greens and blues, and the lighter fringe riding ahead of the
+    front, read as a milky ring rather than as colour, so the fringe ahead is
+    the palette's own mid colour. Mono, near-white for a dark screen, is mid
+    greys, lighter ahead of the front and deeper behind it. */
+export const LIGHT_PALETTES: Record<PaletteName, Palette> = {
+  colorful: {
+    colors: [
+      [255, 186, 0],
+      [70, 160, 255],
+      [180, 40, 230],
+      [235, 90, 150],
+      [255, 140, 80],
+      [120, 110, 255],
+      [40, 190, 220],
+    ],
+    ahead: [235, 90, 150],
+    behind: [70, 160, 255],
+  },
+  green: {
+    colors: [
+      [53, 186, 0],
+      [40, 160, 60],
+      [0, 196, 110],
+      [90, 210, 40],
+      [0, 150, 70],
+      [60, 200, 120],
+      [70, 180, 20],
+    ],
+    ahead: [53, 186, 0],
+    behind: [0, 150, 70],
+  },
+  ocean: {
+    colors: [
+      [40, 120, 255],
+      [20, 80, 200],
+      [60, 150, 255],
+      [0, 140, 220],
+      [30, 70, 220],
+      [90, 130, 255],
+      [0, 160, 230],
+    ],
+    ahead: [60, 150, 255],
+    behind: [30, 70, 220],
+  },
+  sunset: {
+    colors: [
+      [255, 140, 60],
+      [255, 90, 120],
+      [240, 150, 40],
+      [240, 70, 90],
+      [255, 120, 80],
+      [220, 90, 200],
+      [235, 100, 60],
+    ],
+    ahead: [255, 140, 60],
+    behind: [200, 60, 160],
+  },
+  mono: {
+    colors: [
+      [150, 154, 162],
+      [120, 124, 134],
+      [175, 178, 186],
+      [105, 109, 118],
+      [140, 144, 152],
+      [165, 168, 176],
+      [128, 132, 140],
+    ],
+    ahead: [175, 178, 186],
+    behind: [100, 104, 112],
+  },
+}
+
+/** One colour for a light surface: no pale tint ahead of the front. */
+export function lightSinglePalette(c: RGB): Palette {
+  return {
+    colors: [c, mix(c, [255, 255, 255], 0.1), c, mix(c, [0, 0, 0], 0.15)],
+    ahead: c,
+    behind: mix(c, [0, 0, 0], 0.3),
+  }
+}
+
+/** A palette's light-surface version: a built-in palette's own light one; any
+    other palette as it is. */
+export function lightPalette(p: Palette): Palette {
+  for (const name in PALETTES) if (PALETTES[name as PaletteName] === p) return LIGHT_PALETTES[name as PaletteName]
+  return p
+}
+
+/** How the wave changes on a light surface. Its colour is 40% fainter (the
+    front, the edges, the edge line and the glow gathering at the source); the
+    lens's blur is about a third, and its trail behind the front half as long,
+    since blurred dark text on white turns to a grey fog where on a dark screen
+    it hardly shows. Mono has no edge line there. The shaders draw the edge line
+    and the particles near-black instead of white and leave out the near-white
+    core behind the front (`FrameOptions.light`). */
+export const LIGHT = { colour: 0.6, blur: 0.35, trail: 0.5 }
+
+/** The style for a light surface (see `LIGHT`), with its palette's light
+    version. Applied over everything else, so a style tuned on one surface
+    keeps its proportions on the other. */
+export function lightStyle(s: WaveStyle): WaveStyle {
+  const o = { ...s }
+  o.strength *= LIGHT.colour
+  o.rimStrength *= LIGHT.colour
+  o.hairlineOpacity *= LIGHT.colour
+  o.gatherGlow *= LIGHT.colour
+  o.blur *= LIGHT.blur
+  o.blurBehind *= LIGHT.trail
+  if (s.palette === PALETTES.mono || s.palette === LIGHT_PALETTES.mono) o.hairlineOpacity = 0
+  o.palette = lightPalette(s.palette)
+  return o
 }
 
 export function hexToRgb(hex: string): RGB {

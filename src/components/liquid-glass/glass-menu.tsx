@@ -1,3 +1,45 @@
+'use client'
+
+// GlassMenu — a menu its button grows into. The button's glass is the menu: pressed, its outline
+// is thrown towards where the menu lies (below, above or beside it), swells into it, lands a
+// little past it and settles; the label goes, and the items come into focus under the glass.
+// Closing, it shrinks back into the button, and a close turned round half way carries on from
+// where it is (GlassPopup with `opening: 'grow'`, `glass-popup.tsx`; the motion is MENU in `engine.ts`).
+//
+//   <GlassMenu>
+//     <GlassMenuTrigger aria-label="More" className="w-12 px-0"><Ellipsis /></GlassMenuTrigger>
+//     <GlassMenuContent align="end">
+//       <GlassMenuItem onSelect={save}>Save to library</GlassMenuItem>
+//       <GlassMenuCheckboxItem value="pinned" checked={pinned} onCheckedChange={setPinned}>Pinned</GlassMenuCheckboxItem>
+//       <GlassMenuSeparator />
+//       <GlassMenuSub>
+//         <GlassMenuSubTrigger>Move to</GlassMenuSubTrigger>
+//         <GlassMenuSubContent>
+//           <GlassMenuItem>Archive</GlassMenuItem>
+//         </GlassMenuSubContent>
+//       </GlassMenuSub>
+//       <GlassMenuItem destructive onSelect={remove}>Delete</GlassMenuItem>
+//     </GlassMenuContent>
+//   </GlassMenu>
+//
+// Out of a button group: wrap the group and the content, and put the trigger on one of its items
+// with `asChild`. The whole group's glass then grows into the menu.
+//
+//   <GlassMenu>
+//     <GlassButtonGroup>
+//       <GlassMenuTrigger asChild>
+//         <GlassButtonGroupItem aria-label="More"><Ellipsis /></GlassButtonGroupItem>
+//       </GlassMenuTrigger>
+//     </GlassButtonGroup>
+//     <GlassMenuContent align="end">…</GlassMenuContent>
+//   </GlassMenu>
+//
+// `side` and `align` on the content say where the menu lies; the glass finds its own way there.
+// Groups with a label, checkbox and radio items, shortcuts and submenus are parts of it.
+// UI SDK owns the behaviour (keyboard, typeahead, focus, submenus, the top layer, positioning,
+// ARIA); the kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
+// Without WebGL2 it is a plain frosted list.
+
 import {
   Menu,
   MenuCheckboxItem,
