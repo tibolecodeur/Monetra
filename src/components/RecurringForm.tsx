@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../lib/toast'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORY, resolveTransfer, TRANSFER_HINTS } from '../lib/categories'
-import { currentMonth, isMonthKey } from '../lib/dates'
+import { currentMonth, FIRST_MONTH, isMonthKey } from '../lib/dates'
 import { amountToInput, parseAmount } from '../lib/format'
 import { useAccounts, useRecurring } from '../lib/hooks'
 import { deleteRecurring } from '../lib/mutations'
@@ -16,8 +16,6 @@ import { Switch } from './liquid-glass/controls/Switch'
 
 /** Le violet d'accent (--color-accent) : l'interrupteur en verre veut une couleur, pas une variable CSS. */
 const ACCENT = '#7c4dff'
-/** Premier mois accepté : une année à moitié tapée (« 0202 ») créerait des siècles d'opérations. */
-const FIRST_MONTH = '2000-01'
 
 interface Props {
   recurring?: Recurring
