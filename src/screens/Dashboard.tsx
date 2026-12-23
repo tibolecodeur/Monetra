@@ -14,7 +14,7 @@ import { getCategory } from '../lib/categories'
 import { SPRINGS } from '../lib/motion'
 import { addMonths, currentMonth, daysInMonth, formatMonth, formatShortDate, formatShortDay, relativeDay, today, type MonthKey } from '../lib/dates'
 import { formatMoney, formatMoneyRound } from '../lib/format'
-import { accountLabels, useAccounts, useMonthTransactions, useRecurring } from '../lib/hooks'
+import { accountLabels, accountPath, useAccounts, useMonthTransactions, useRecurring } from '../lib/hooks'
 import { getPrivate, setPrivate } from '../lib/prefs'
 import { claimCascade, useSplashActive } from '../lib/splash'
 import { upcomingOccurrences } from '../lib/recurring'
@@ -275,7 +275,7 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
                     <span className="row-meta">Prévu {relativeDay(date)?.toLowerCase() ?? `le ${formatShortDate(date)}`}</span>
                   </span>
                   <span className={`amount ${r.type}`}>
-                    <Money value={r.montant} sign={r.type === 'revenu' ? '+' : '−'} />
+                    <Money value={r.montant} sign={r.type === 'virement' ? '' : r.type === 'revenu' ? '+' : '−'} />
                   </span>
                 </li>
               ))}
@@ -309,7 +309,7 @@ export function Dashboard({ month, onMonthChange, onSelect, onSeeAll, onAddAccou
                 <TransactionRow
                   key={t.id}
                   transaction={t}
-                  accountName={accountNames.get(t.compteId)}
+                  accountName={accountPath(t, accountNames)}
                   dateLabel={formatShortDay(t.date)}
                   onSelect={onSelect}
                 />

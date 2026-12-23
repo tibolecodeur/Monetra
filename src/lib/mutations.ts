@@ -3,8 +3,12 @@ import { round2 } from './format'
 import { uid } from './uid'
 import type { Account, Recurring, Transaction } from './types'
 
-function signed(t: Pick<Transaction, 'montant' | 'type'>): number {
-  return t.type === 'revenu' ? t.montant : -t.montant
+/** Répercute une opération sur les soldes (`direction` à −1 pour l'annuler). Un virement touche ses deux comptes. */
+export async function applyToBalances(t: Omit<Transaction, 'id' | 'date' | 'note'>, direction: 1 | -1) {
+  if (t.type === 'virement') {
+    await adjustBalance(t.compteId, -t.montant * direction)
+    if (t.versCompteId) await adjustBalance(t.versCompteId, t.montant * direction)
+  } else await adjustBalance(t.compteId, (t.type === 'revenu' ? t.montant : -t.montant) * direction)
 }
 
 async function adjustBalance(compteId: string, delta: number) {
@@ -21,7 +25,7 @@ export async function addTransaction(input: Omit<Transaction, 'id' | 'creeLe'>):
   const t: Transaction = { ...input, id: uid(), creeLe: new Date().toISOString() }
   await db.transaction('rw', db.transactions, db.accounts, async () => {
     await db.transactions.add(t)
-    await adjustBalance(t.compteId, signed(t))
+    await applyToBalances(t, 1)
   })
   return t.id
 }
@@ -37,7 +41,7 @@ export async function restoreTransaction(t: Transaction) {
   await db.transaction('rw', db.transactions, db.accounts, async () => {
     if (await db.transactions.get(t.id)) return
     await db.transactions.add(t)
-    await adjustBalance(t.compteId, signed(t))
+    await applyToBalances(t, 1)
   })
 }
 
@@ -46,9 +50,10 @@ export async function updateTransaction(id: string, changes: Omit<Transaction, '
     const previous = await db.transactions.get(id)
     if (!previous) return
     const next: Transaction = { ...previous, ...changes, id }
+    if (next.type !== 'virement') delete next.versCompteId
     await db.transactions.put(next)
-    await adjustBalance(previous.compteId, -signed(previous))
-    await adjustBalance(next.compteId, signed(next))
+    await applyToBalances(previous, -1)
+    await applyToBalances(next, 1)
   })
 }
 
@@ -57,7 +62,7 @@ export async function deleteTransaction(id: string) {
     const previous = await db.transactions.get(id)
     if (!previous) return
     await db.transactions.delete(id)
-    await adjustBalance(previous.compteId, -signed(previous))
+    await applyToBalances(previous, -1)
   })
 }
 
@@ -77,8 +82,8 @@ export async function saveAccount(input: Omit<Account, 'id' | 'solde'> & { id?: 
 /** Refuse la suppression d'un compte encore utilisé. */
 export async function deleteAccount(id: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const [txCount, recCount] = await Promise.all([
-    db.transactions.where('compteId').equals(id).count(),
-    db.recurring.where('compteId').equals(id).count(),
+    db.transactions.filter((t) => t.compteId === id || t.versCompteId === id).count(),
+    db.recurring.filter((r) => r.compteId === id || r.versCompteId === id).count(),
   ])
   if (txCount > 0 || recCount > 0) {
     return {

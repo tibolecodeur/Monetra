@@ -1,6 +1,10 @@
 export type AccountType = 'courant' | 'livret' | 'pel' | 'per' | 'assurance-vie' | 'parts-sociales'
 
-export type TransactionType = 'revenu' | 'depense'
+/** Ce qui entre ou sort de vos comptes. */
+export type FlowType = 'revenu' | 'depense'
+
+/** Un virement passe d'un de vos comptes à un autre : le total ne bouge pas. */
+export type TransactionType = FlowType | 'virement'
 
 export type CategoryId =
   | 'logement'
@@ -11,6 +15,7 @@ export type CategoryId =
   | 'epargne'
   | 'divers'
   | 'revenu'
+  | 'virement'
 
 export interface Account {
   id: string
@@ -28,8 +33,12 @@ export interface Transaction {
   /** Montant positif ; le sens est donné par `type`. */
   montant: number
   type: TransactionType
+  /** Pour un virement : « epargne » (compte courant → épargne) ou « virement » (tous les autres). */
   categorie: CategoryId
+  /** Compte concerné ; pour un virement, celui de départ. */
   compteId: string
+  /** Virement seulement : compte d'arrivée. */
+  versCompteId?: string
   note: string
   recurringId?: string
   /** Instant ISO de la saisie : ordonne les opérations d'un même jour (absent des plus anciennes). */
@@ -45,6 +54,8 @@ export interface Recurring {
   jourDuMois: number
   categorie: CategoryId
   compteId: string
+  /** Virement seulement : compte d'arrivée. */
+  versCompteId?: string
   /** Premier jour du mois de départ (YYYY-MM-DD). */
   dateDebut: string
   dateFin?: string

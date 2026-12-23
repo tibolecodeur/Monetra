@@ -1,6 +1,9 @@
 /** Mois au format YYYY-MM. */
 export type MonthKey = string
 
+/** Premier mois de départ accepté pour un récurrent : une année à moitié tapée (« 0202 ») créerait des siècles d'opérations. */
+export const FIRST_MONTH: MonthKey = '2000-01'
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 function toISODate(d: Date): string {
@@ -22,6 +25,13 @@ export function currentMonth(): MonthKey {
 /** Mois YYYY-MM bien formé (un champ « mois » vidé donne une chaîne vide). */
 export function isMonthKey(value: string): boolean {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}
+
+/** Date YYYY-MM-DD qui existe vraiment (le 31 février est refusé). */
+export function isDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !isMonthKey(monthOf(value))) return false
+  const day = Number(value.slice(8))
+  return day >= 1 && day <= daysInMonth(monthOf(value))
 }
 
 export function addMonths(month: MonthKey, delta: number): MonthKey {

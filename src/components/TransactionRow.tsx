@@ -1,6 +1,6 @@
 import { CopyPlus, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { motion } from 'motion/react'
-import { getCategory } from '../lib/categories'
+import { getCategory, TRANSFER_CATEGORY } from '../lib/categories'
 import { useContextMenu } from '../lib/contextMenu'
 import { today } from '../lib/dates'
 import { formatMoney } from '../lib/format'
@@ -22,10 +22,11 @@ interface Props {
 }
 
 export function TransactionRow({ transaction: t, accountName, onSelect, onSwipeDelete, dateLabel }: Props) {
-  const cat = getCategory(t.categorie)
-  const showCategory = t.note && t.type === 'depense'
+  const transfer = t.type === 'virement'
+  const cat = transfer ? TRANSFER_CATEGORY : getCategory(t.categorie)
+  const showCategory = t.note && t.type !== 'revenu'
   const meta = [dateLabel, showCategory ? cat.label : null, accountName].filter(Boolean).join(' · ')
-  const sign = t.type === 'revenu' ? '+' : '−'
+  const sign = transfer ? '' : t.type === 'revenu' ? '+' : '−'
   const title = t.note || cat.label
   const toast = useToast()
   const openMenu = useContextMenu()

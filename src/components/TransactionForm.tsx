@@ -1,6 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
-import { EXPENSE_CATEGORIES, INCOME_CATEGORY } from '../lib/categories'
+import { EXPENSE_CATEGORIES, INCOME_CATEGORY, resolveTransfer, TRANSFER_HINTS } from '../lib/categories'
 import { addDays, formatShortDate, today } from '../lib/dates'
 import { amountToInput, formatMoney, parseAmount } from '../lib/format'
 import { useAccounts } from '../lib/hooks'
@@ -8,7 +8,7 @@ import { addTransaction, deleteTransaction, restoreTransaction, updateTransactio
 import { getLastAccount, setLastAccount } from '../lib/prefs'
 import { haptic } from '../lib/motion'
 import { useToast } from '../lib/toast'
-import type { CategoryId, Transaction, TransactionType } from '../lib/types'
+import type { Account, CategoryId, Transaction, TransactionType } from '../lib/types'
 import { AccountIcon, CategoryIcon } from './CategoryIcon'
 import { Segmented } from './Segmented'
 import { Button } from './Button'
@@ -22,18 +22,19 @@ interface Props {
   onNeedAccount: () => void
 }
 
-type Errors = Partial<Record<'amount' | 'category', string>>
+type Errors = Partial<Record<'amount' | 'category' | 'to', string>>
 
 export function TransactionForm({ transaction, initialType, onDone, onNeedAccount }: Props) {
   const accounts = useAccounts()
   const toast = useToast()
-  const ids = { amount: useId(), amountError: useId(), categoryError: useId() }
+  const ids = { amount: useId(), amountError: useId(), categoryError: useId(), toError: useId() }
   const [type, setType] = useState<TransactionType>(transaction?.type ?? initialType ?? 'depense')
   const [amount, setAmount] = useState(transaction ? amountToInput(transaction.montant) : '')
   const [categorie, setCategorie] = useState<CategoryId | null>(
     transaction && transaction.type === 'depense' ? transaction.categorie : null,
   )
   const [compteId, setCompteId] = useState<string | null>(transaction?.compteId ?? null)
+  const [versId, setVersId] = useState<string | null>(transaction?.versCompteId ?? null)
   const [date, setDate] = useState(transaction?.date ?? today())
   const [note, setNote] = useState(transaction?.note ?? '')
   const todayDate = today()
@@ -62,17 +63,21 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
   const selectedAccount =
     compteId ?? (accounts.some((a) => a.id === lastAccount) ? lastAccount! : accounts[0].id)
 
+  const { destinations, to, categorie: transferCat } = resolveTransfer(accounts, selectedAccount, versId)
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const montant = parseAmount(amount)
-    const cat: CategoryId | null = type === 'revenu' ? INCOME_CATEGORY.id : categorie
+    const cat: CategoryId | null = type === 'virement' ? transferCat : type === 'revenu' ? INCOME_CATEGORY.id : categorie
     const next: Errors = {}
     if (!(montant > 0)) next.amount = 'Saisissez un montant supérieur à 0, par exemple 12,50.'
-    if (!cat) next.category = 'Choisissez une catégorie pour cette dépense.'
+    if (type === 'virement') {
+      if (!to) next.to = "Choisissez le compte d'arrivée."
+    } else if (!cat) next.category = 'Choisissez une catégorie pour cette dépense.'
     setErrors(next)
-    if (next.amount || next.category) haptic('error')
+    if (next.amount || next.category || next.to) haptic('error')
     if (next.amount) return document.getElementById(ids.amount)?.focus()
-    if (next.category || !cat) return
+    if (next.category || next.to || !cat) return
 
     const data: Omit<Transaction, 'id'> = {
       date,
@@ -80,6 +85,7 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
       type,
       categorie: cat,
       compteId: selectedAccount,
+      ...(type === 'virement' && to ? { versCompteId: to.id } : {}),
       note: note.trim(),
       ...(transaction?.recurringId ? { recurringId: transaction.recurringId } : {}),
     }
@@ -87,12 +93,12 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
     try {
       if (transaction) await updateTransaction(transaction.id, data)
       else await addTransaction(data)
-      setLastAccount(selectedAccount)
+      if (type !== 'virement') setLastAccount(selectedAccount)
       haptic('success')
       toast({
         message: transaction
           ? 'Transaction modifiée'
-          : `${type === 'revenu' ? 'Revenu' : 'Dépense'} de ${formatMoney(montant)} ajouté${type === 'revenu' ? '' : 'e'}`,
+          : `${{ revenu: 'Revenu', depense: 'Dépense', virement: 'Virement' }[type]} de ${formatMoney(montant)} ajouté${type === 'depense' ? 'e' : ''}`,
       })
       onDone()
     } finally {
@@ -123,6 +129,8 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
         options={[
           { value: 'depense', label: 'Dépense' },
           { value: 'revenu', label: 'Revenu' },
+          // Un virement demande deux comptes.
+          ...(accounts.length > 1 || type === 'virement' ? [{ value: 'virement' as const, label: 'Virement' }] : []),
         ]}
       />
 
@@ -188,28 +196,35 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
               {errors.category}
             </p>
           )}
+          {categorie === 'epargne' && accounts.length > 1 && (
+            <p className="hint">Vers l'un de vos comptes ? Choisissez « Virement » en haut : il sera crédité.</p>
+          )}
         </fieldset>
       )}
 
       {accounts.length > 1 && (
-        <fieldset className="fieldset">
-          <legend className="field-label">Compte</legend>
-          <div className="chip-wrap" role="radiogroup" aria-label="Compte">
-            {accounts.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                role="radio"
-                aria-checked={selectedAccount === a.id}
-                className="chip"
-                onClick={() => setCompteId(a.id)}
-              >
-                <AccountIcon type={a.type} size={16} />
-                {a.nom}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <AccountChoice
+          label={type === 'virement' ? 'Depuis' : 'Compte'}
+          accounts={accounts}
+          value={selectedAccount}
+          onChange={setCompteId}
+        />
+      )}
+      {type === 'virement' && (
+        <>
+          <AccountChoice
+            label="Vers"
+            accounts={destinations}
+            value={to?.id ?? null}
+            onChange={(id) => {
+              setVersId(id)
+              setErrors((x) => ({ ...x, to: undefined }))
+            }}
+            error={errors.to}
+            errorId={ids.toError}
+          />
+          {transferCat && <p className="hint">{TRANSFER_HINTS[transferCat === 'epargne' ? 'epargne' : 'neutre']}</p>}
+        </>
       )}
 
       <label className="field">
@@ -277,5 +292,43 @@ export function TransactionForm({ transaction, initialType, onDone, onNeedAccoun
         </Button>
       </div>
     </form>
+  )
+}
+
+interface AccountChoiceProps {
+  label: string
+  accounts: Account[]
+  value: string | null
+  onChange: (id: string) => void
+  error?: string
+  errorId?: string
+}
+
+/** Choix d'un compte en puces. */
+function AccountChoice({ label, accounts, value, onChange, error, errorId }: AccountChoiceProps) {
+  return (
+    <fieldset className="fieldset">
+      <legend className="field-label">{label}</legend>
+      <div className="chip-wrap" role="radiogroup" aria-label={label} aria-describedby={error ? errorId : undefined}>
+        {accounts.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={value === a.id}
+            className="chip"
+            onClick={() => onChange(a.id)}
+          >
+            <AccountIcon type={a.type} size={16} />
+            {a.nom}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p id={errorId} className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
   )
 }

@@ -1,3 +1,4 @@
+import { isNeutral } from './categories'
 import { round2 } from './format'
 import type { CategoryId, Recurring, Transaction } from './types'
 
@@ -21,6 +22,7 @@ export function summarize(
   const byCat = new Map<CategoryId, number>()
 
   for (const t of transactions) {
+    if (isNeutral(t)) continue
     if (t.type === 'revenu') {
       revenus += t.montant
       continue
@@ -33,6 +35,7 @@ export function summarize(
   let revenusAVenir = 0
   let chargesFixesAVenir = 0
   for (const { recurring: r } of upcoming) {
+    if (isNeutral(r)) continue
     if (r.type === 'revenu') revenusAVenir += r.montant
     else chargesFixesAVenir += r.montant
   }

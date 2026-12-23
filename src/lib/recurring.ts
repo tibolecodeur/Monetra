@@ -1,6 +1,7 @@
 import { db } from './db'
 import { addMonths, dayInMonth, isMonthKey, monthOf, today, type MonthKey } from './dates'
 import { round2 } from './format'
+import { applyToBalances } from './mutations'
 import { uid } from './uid'
 import type { Recurring, Transaction } from './types'
 
@@ -63,16 +64,13 @@ async function generateFor(r: Recurring, now: string, adjustBalance = true): Pro
     type: r.type,
     categorie: r.categorie,
     compteId: r.compteId,
+    ...(r.versCompteId ? { versCompteId: r.versCompteId } : {}),
     note: r.libelle,
     recurringId: r.id,
     creeLe,
   }))
   await db.transactions.bulkAdd(txs)
-  const account = adjustBalance ? await db.accounts.get(r.compteId) : undefined
-  if (account) {
-    const delta = (r.type === 'revenu' ? r.montant : -r.montant) * txs.length
-    await db.accounts.update(account.id, { solde: round2(account.solde + delta) })
-  }
+  if (adjustBalance) await applyToBalances({ ...r, montant: round2(r.montant * txs.length) }, 1)
   await db.recurring.update(r.id, { derniereGeneration: due[due.length - 1].month })
   return txs.length
 }
