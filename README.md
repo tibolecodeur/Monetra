@@ -95,7 +95,7 @@ npm run icons     # régénère les icônes PNG depuis public/logo-full.svg
 
 ## Déploiement
 
-L'app est publiée sur GitHub Pages à chaque push sur `main` : **https://tibolecodeur.github.io/Monetra/**. Le workflow est `.github/workflows/deploy.yml` (lint, tests unitaires, build, publication).
+L'app est publiée sur GitHub Pages à chaque push sur `main` : **https://tibolecodeur.github.io/Monetra/**. Le workflow est `.github/workflows/deploy.yml` (lint, tests unitaires, build, publication). Chaque pull request passe les mêmes vérifications avant la fusion (`ci.yml`).
 
 - Une seule fois : **Settings → Pages → Source : GitHub Actions**.
 - Le build de production est servi dans le sous-dossier `/Monetra/`, via la variable `BASE_PATH` ; en local, tout reste à la racine.

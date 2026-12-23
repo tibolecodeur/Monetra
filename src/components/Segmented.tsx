@@ -21,7 +21,8 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
       onValueChange={onChange}
       options={options}
       highlightClassName="bg-white dark:bg-(--color-segment)"
-      className="grid! w-full auto-cols-fr grid-flow-col"
+      // Libellés non choisis : gris du kit assombri en thème clair, pour le contraste AA.
+      className="[--color-neutral-500:#56535f] grid! w-full auto-cols-fr grid-flow-col"
     />
   )
 }
