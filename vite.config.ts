@@ -38,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // Polices : seuls les sous-ensembles latins (français) sont mis en cache hors ligne.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', '**/*-latin{,-ext}-wght-*.woff2', '**/*-latin{,-ext}-400-normal.woff2'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', '**/*-latin{,-ext}-wght-*.woff2', '**/*-latin{,-ext}-400-normal-*.woff2'],
         navigateFallback: `${base}index.html`,
       },
     }),

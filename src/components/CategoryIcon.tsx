@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Banknote,
   Building2,
   CalendarSync,
@@ -25,6 +26,7 @@ const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
   epargne: PiggyBank,
   divers: Package,
   revenu: Banknote,
+  virement: ArrowLeftRight,
 }
 
 const ACCOUNT_ICONS: Record<AccountType, LucideIcon> = {

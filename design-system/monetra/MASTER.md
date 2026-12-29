@@ -71,7 +71,7 @@ Noir, violet, graphique : une app bancaire moderne, pas une démonstration d'eff
 | Surfaces | `#FFFFFF` / `#EBE8F2` | `--surface-1`, `--surface-2` |
 | Libellés | `#0B0A10` / `rgba(30,24,48,0.68)` / `0.40` | `--color-text*` |
 | Accent : remplissage / texte | `#6D3CF0` / `#5A2BD8` | `--color-accent`, `--color-accent-text` |
-| Revenus / danger | `#157A3C` / `#C8102E` | |
+| Revenus / danger | `#116A33` / `#C8102E` | |
 | Matériau des barres | `rgba(255,255,255,0.82)` + flou ; opaque `#FFFFFF` | `--material-bar` |
 
 ### Îlots (fixes, dans les deux thèmes)
@@ -97,7 +97,7 @@ Une seule teinte par catégorie, appliquée à l'icône sur une pastille ronde d
 | Loisirs | `#FF6FAE` | `#C4206A` |
 | Épargne | `#8F9BFF` | `#4450D4` |
 | Divers | `#A9A6B4` | `#67646F` |
-| Revenu | `#5EE39A` | `#157A3C` |
+| Revenu | `#5EE39A` | `#116A33` |
 | Compte | `#B8A1FF` | `#6D3CF0` |
 
 ### Montants

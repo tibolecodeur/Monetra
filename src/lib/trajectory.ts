@@ -1,3 +1,4 @@
+import { isNeutral } from './categories'
 import { daysInMonth, type MonthKey } from './dates'
 import { round2 } from './format'
 import type { Recurring, Transaction } from './types'
@@ -48,6 +49,7 @@ export function computeTrajectory(
   let variable = 0
   let income = 0
   for (const t of transactions) {
+    if (isNeutral(t)) continue
     if (t.type === 'revenu') {
       income += t.montant
       continue
@@ -62,6 +64,7 @@ export function computeTrajectory(
 
   const scheduledOn = new Array<number>(days + 1).fill(0)
   for (const { recurring: r, date } of upcoming) {
+    if (isNeutral(r)) continue
     if (r.type === 'revenu') income += r.montant
     else scheduledOn[Number(date.slice(8))] += r.montant
   }

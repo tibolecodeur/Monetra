@@ -160,7 +160,7 @@
   --color-accent-text: #5a2bd8;
   --color-accent-soft: rgb(109 60 240 / 12%);
   --color-accent-glow: rgb(109 60 240 / 28%);
-  --color-income: #157a3c;
+  --color-income: #116a33;
   --color-income-soft: rgb(21 122 60 / 10%);
   --color-danger: #c8102e;
   --color-danger-fill: #ff3b30;
@@ -185,7 +185,7 @@
   --cat-loisirs: #c4206a;
   --cat-epargne: #4450d4;
   --cat-divers: #67646f;
-  --cat-revenu: #157a3c;
+  --cat-revenu: #116a33;
   --cat-compte: #6d3cf0;
 
   color-scheme: light;
@@ -491,6 +491,15 @@
 
 :root[data-theme='light'] .island .cents {
   opacity: 0.5;
+}
+
+/* En vert, l'estompage passe sous le contraste AA : il est plus léger. */
+.amount.revenu .cents {
+  opacity: 0.7;
+}
+
+:root[data-theme='light'] .amount.revenu .cents {
+  opacity: 0.9;
 }
 
 .amount.revenu {
@@ -1410,6 +1419,7 @@ ul.card-flush {
 .tint-abonnements { --tint: var(--cat-abonnements); }
 .tint-loisirs { --tint: var(--cat-loisirs); }
 .tint-epargne { --tint: var(--cat-epargne); }
+.tint-virement { --tint: var(--cat-compte); }
 .tint-divers { --tint: var(--cat-divers); }
 .tint-revenu { --tint: var(--cat-revenu); }
 .tint-compte { --tint: var(--cat-compte); }

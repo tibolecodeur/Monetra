@@ -25,6 +25,21 @@ const rec = (jourDuMois: number, montant: number, type: Recurring['type'] = 'dep
 })
 
 describe('computeTrajectory', () => {
+  it('un virement neutre ne compte pas, un virement vers l’épargne compte hors du rythme', () => {
+    const t = computeTrajectory(
+      '2026-12',
+      [
+        tx('2026-12-01', 1000, { type: 'revenu', categorie: 'revenu' }),
+        tx('2026-12-02', 100, { type: 'virement', categorie: 'epargne', versCompteId: 'l' }),
+        tx('2026-12-03', 300, { type: 'virement', categorie: 'virement', versCompteId: 'b' }),
+      ],
+      [],
+      '2026-12-10',
+    )
+    expect(t.dailyPace).toBe(0)
+    expect(t.projectedLeft).toBe(900)
+  })
+
   it("compte une dépense datée d'un jour à venir à sa date, pas dans le rythme quotidien", () => {
     const transactions = [
       tx('2026-12-01', 2000, { type: 'revenu', categorie: 'revenu' }),

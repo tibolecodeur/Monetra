@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../lib/toast'
-import { EXPENSE_CATEGORIES, INCOME_CATEGORY } from '../lib/categories'
-import { currentMonth, isMonthKey } from '../lib/dates'
+import { EXPENSE_CATEGORIES, INCOME_CATEGORY, resolveTransfer, TRANSFER_HINTS } from '../lib/categories'
+import { currentMonth, FIRST_MONTH, isMonthKey } from '../lib/dates'
 import { amountToInput, parseAmount } from '../lib/format'
 import { useAccounts, useRecurring } from '../lib/hooks'
 import { deleteRecurring } from '../lib/mutations'
@@ -16,8 +16,6 @@ import { Switch } from './liquid-glass/controls/Switch'
 
 /** Le violet d'accent (--color-accent) : l'interrupteur en verre veut une couleur, pas une variable CSS. */
 const ACCENT = '#7c4dff'
-/** Premier mois accepté : une année à moitié tapée (« 0202 ») créerait des siècles d'opérations. */
-const FIRST_MONTH = '2000-01'
 
 interface Props {
   recurring?: Recurring
@@ -39,6 +37,7 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
     recurring && recurring.type === 'depense' ? recurring.categorie : 'abonnements',
   )
   const [compteId, setCompteId] = useState(recurring?.compteId ?? '')
+  const [versId, setVersId] = useState<string | null>(recurring?.versCompteId ?? null)
   const [debut, setDebut] = useState(recurring?.dateDebut.slice(0, 7) ?? currentMonth())
   const [dateFin, setDateFin] = useState(recurring?.dateFin ?? '')
   // À la création, le solde saisi pour le compte est celui du jour : il compte déjà les échéances passées.
@@ -57,6 +56,8 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
     )
   }
   const account = compteId || accounts[0].id
+
+  const { destinations, to, categorie: transferCat } = resolveTransfer(accounts, account, versId)
 
   const jourDuMois = Number(jour)
   const validDay = Number.isInteger(jourDuMois) && jourDuMois >= 1 && jourDuMois <= 31
@@ -78,6 +79,8 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
         }).length
       : 0
 
+  const balances = type === 'virement' ? 'le solde des deux comptes' : 'le solde du compte'
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     const montant = parseAmount(amount)
@@ -85,6 +88,7 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
     if (!(montant > 0)) return setError('Saisissez un montant supérieur à 0, par exemple 9,99.')
     if (!validDay) return setError('Le jour du mois doit être compris entre 1 et 31.')
     if (!validStart) return setError('Choisissez le mois de départ (« À partir de »), à partir de 2000.')
+    if (type === 'virement' && (!to || !transferCat)) return setError("Choisissez le compte d'arrivée.")
     const dateDebut = `${debut}-01`
     if (dateFin && dateFin < dateDebut) return setError('La date de fin doit être après le mois de début.')
     setSaving(true)
@@ -95,8 +99,9 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
         montant,
         type,
         jourDuMois,
-        categorie: type === 'revenu' ? INCOME_CATEGORY.id : categorie,
+        categorie: type === 'virement' && transferCat ? transferCat : type === 'revenu' ? INCOME_CATEGORY.id : categorie,
         compteId: account,
+        ...(type === 'virement' && to ? { versCompteId: to.id } : {}),
         dateDebut,
         dateFin: dateFin || undefined,
       },
@@ -131,6 +136,8 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
         options={[
           { value: 'depense', label: 'Charge' },
           { value: 'revenu', label: 'Revenu' },
+          // Un virement demande deux comptes.
+          ...(accounts.length > 1 || type === 'virement' ? [{ value: 'virement' as const, label: 'Virement' }] : []),
         ]}
       />
       <label className="field">
@@ -138,7 +145,7 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
         <GlassInput size="lg" material="tinted" className="w-full bg-(--surface-2)" clearLabel="Effacer"
           value={libelle}
           onValueChange={(v) => setLibelle(v)}
-          placeholder={type === 'revenu' ? 'Ex. Salaire' : 'Ex. Loyer'}
+          placeholder={{ revenu: 'Ex. Salaire', depense: 'Ex. Loyer', virement: 'Ex. Épargne du mois' }[type]}
           autoFocus={!recurring}
         />
       </label>
@@ -162,12 +169,30 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
         />
       )}
       <GlassSelect
-        label="Compte"
+        label={type === 'virement' ? 'Depuis' : 'Compte'}
         className="glass-field w-full"
         value={account}
         onValueChange={(v) => v && setCompteId(v)}
         options={accounts.map((a) => ({ value: a.id, label: a.nom }))}
       />
+      {type === 'virement' && (
+        <>
+          <GlassSelect
+            // Remonté si le départ change : la liste des arrivées n'est plus la même.
+            key={account}
+            label="Vers"
+            className="glass-field w-full"
+            placeholder="Choisir un compte"
+            value={to?.id ?? null}
+            onValueChange={(v) => v && setVersId(v)}
+            options={destinations.map((a) => ({ value: a.id, label: a.nom }))}
+          />
+          {transferCat && <p className="hint">{TRANSFER_HINTS[transferCat === 'epargne' ? 'epargne' : 'neutre']}</p>}
+        </>
+      )}
+      {type === 'depense' && categorie === 'epargne' && accounts.length > 1 && (
+        <p className="hint">Vers l'un de vos comptes ? Choisissez « Virement » en haut : il sera crédité.</p>
+      )}
       <div className="field-row">
         <label className="field grow">
           <span className="field-label">À partir de</span>
@@ -184,11 +209,11 @@ export function RecurringForm({ recurring, onDone, onNeedAccount }: Props) {
       {due > 0 && (
         <div className="switch-row glass-switch-row">
           <Switch
-            label="Déjà compté dans le solde"
+            label={type === 'virement' ? 'Déjà compté dans les soldes' : 'Déjà compté dans le solde'}
             description={
               due === 1
-                ? 'Une échéance est déjà passée. Désactivez pour la répercuter sur le solde du compte.'
-                : `${due} échéances sont déjà passées. Désactivez pour les répercuter sur le solde du compte.`
+                ? `Une échéance est déjà passée. Désactivez pour la répercuter sur ${balances}.`
+                : `${due} échéances sont déjà passées. Désactivez pour les répercuter sur ${balances}.`
             }
             labelSide="left"
             color={ACCENT}
